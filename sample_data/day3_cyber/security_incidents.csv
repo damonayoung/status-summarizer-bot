@@ -1,20 +1,13 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2822
-\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\margl1440\margr1440\vieww11520\viewh8400\viewkind0
-\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
-
-\f0\fs24 \cf0 IncidentID,Date,Service,Severity,Type,RootCause,Status,MTTD_Hours,MTTR_Hours,BusinessUnit,Environment\
-INC-2025-001,2025-10-02,Digital Banking,High,Credential Stuffing,Weak rate limiting on login API,Resolved,1.2,8.5,Consumer Banking,Production\
-INC-2025-002,2025-10-05,Wealth Portal,Medium,Phishing Successful,User clicked targeted spear-phish,Resolved,5.6,14.0,Wealth Management,Production\
-INC-2025-003,2025-10-09,Core Payments,Critical,Data Exfiltration Attempt,Compromised third-party SFTP account,Resolved,0.9,12.3,Payments,Production\
-INC-2025-004,2025-10-11,Corporate Email,Medium,Malware,Endpoint AV signature lag,Resolved,6.4,9.8,Corporate IT,Corporate\
-INC-2025-005,2025-10-14,Mobile Banking,High,API Abuse,Missing rate limits on transaction endpoint,Resolved,2.1,16.2,Consumer Banking,Production\
-INC-2025-006,2025-10-17,Trading Platform,Medium,DOS / Performance,Insufficient capacity planning,Resolved,4.0,7.0,Capital Markets,Production\
-INC-2025-007,2025-10-20,Customer Support Tools,High,Privilege Escalation,Over-permissioned support accounts,Resolved,3.3,11.7,Operations,Production\
-INC-2025-008,2025-10-23,Cloud Data Lake,High,Policy Violation,Unapproved public bucket sharing,Resolved,2.7,10.2,Data & Analytics,Cloud\
-INC-2025-009,2025-10-26,Regional Branch Network,Medium,Ransomware Attempt,Unpatched endpoint in branch,Resolved,7.5,18.0,Branch Operations,Corporate\
-INC-2025-010,2025-10-28,Digital Banking,High,Fraud Campaign,SMS OTP interception in specific geo,In Progress,1.8,0.0,Consumer Banking,Production\
-INC-2025-011,2025-11-01,Card Processing,Critical,Service Outage,Third-party payment gateway failure,Resolved,0.7,6.5,Payments,Production\
-INC-2025-012,2025-11-04,HR & Payroll,Medium,Unauthorized Access,Former employee account not deprovisioned,Resolved,9.2,21.3,Corporate HR,Corporate}
+IncidentID,Date,Service,Severity,Type,RootCause,Status,MTTD_Hours,MTTR_Hours,BusinessUnit,Environment
+INC-2025-001,2025-10-02,Digital Banking,High,Credential Stuffing,Weak rate limiting on login API,Resolved,1.2,8.5,Consumer Banking,Production
+INC-2025-002,2025-10-05,Wealth Portal,Medium,Phishing Successful,User clicked targeted spear-phish,Resolved,5.6,14.0,Wealth Management,Production
+INC-2025-003,2025-10-09,Core Payments,Critical,Data Exfiltration Attempt,Compromised third-party SFTP account,Resolved,0.9,12.3,Payments,Production
+INC-2025-004,2025-10-11,Corporate Email,Medium,Malware,Endpoint AV signature lag,Resolved,6.4,9.8,Corporate IT,Corporate
+INC-2025-005,2025-10-14,Mobile Banking,High,API Abuse,Missing rate limits on transaction endpoint,Resolved,2.1,16.2,Consumer Banking,Production
+INC-2025-006,2025-10-17,Trading Platform,Medium,DOS / Performance,Insufficient capacity planning,Resolved,4.0,7.0,Capital Markets,Production
+INC-2025-007,2025-10-20,Customer Support Tools,High,Privilege Escalation,Over-permissioned support accounts,Resolved,3.3,11.7,Operations,Production
+INC-2025-008,2025-10-23,Cloud Data Lake,High,Policy Violation,Unapproved public bucket sharing,Resolved,2.7,10.2,Data & Analytics,Cloud
+INC-2025-009,2025-10-26,Regional Branch Network,Medium,Ransomware Attempt,Unpatched endpoint in branch,Resolved,7.5,18.0,Branch Operations,Corporate
+INC-2025-010,2025-10-28,Digital Banking,High,Fraud Campaign,SMS OTP interception in specific geo,In Progress,1.8,0.0,Consumer Banking,Production
+INC-2025-011,2025-11-01,Card Processing,Critical,Service Outage,Third-party payment gateway failure,Resolved,0.7,6.5,Payments,Production
+INC-2025-012,2025-11-04,HR & Payroll,Medium,Unauthorized Access,Former employee account not deprovisioned,Resolved,9.2,21.3,Corporate HR,Corporate

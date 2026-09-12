@@ -1,20 +1,13 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2822
-\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\margl1440\margr1440\vieww11520\viewh8400\viewkind0
-\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
-
-\f0\fs24 \cf0 ControlID,Domain,ControlName,Status,Criticality,Owner,LastAuditDate,NextReviewDate,CoveragePercent,Notes\
-CTRL-001,IAM,Quarterly privileged access recertification,Fail,High,Director IAM,2025-08-15,2025-11-15,72,Multiple overdue recerts in trading and payments\
-CTRL-002,Cloud Security,Cloud configuration baseline enforcement,At Risk,High,Cloud SecOps Lead,2025-09-01,2025-12-01,68,Gaps in storage encryption and public access policies\
-CTRL-003,Security Operations,Centralized logging and monitoring,Healthy,High,SOC Manager,2025-07-30,2025-10-30,91,Coverage gaps remain for legacy branch systems\
-CTRL-004,Data Security,Data loss prevention on email and file sharing,At Risk,Medium,Data Security Lead,2025-09-10,2025-12-10,64,Rules do not fully cover wealth and M&A teams\
-CTRL-005,Application Security,Secure SDLC with mandatory code scanning,Healthy,High,AppSec Manager,2025-08-20,2025-11-20,88,Some third-party APIs not included in pipeline\
-CTRL-006,Network & Infrastructure,Network segmentation for high-value assets,At Risk,High,Network Engineering,2025-06-05,2025-12-05,71,Legacy VPN and flat segments in two data centers\
-CTRL-007,Governance & Compliance,Formal risk acceptance and exception tracking,Fail,Medium,Risk Governance Director,2025-05-12,2025-11-12,59,Manual spreadsheet tracking, no single system of record\
-CTRL-008,Endpoint Security,EDR coverage for corporate and branch endpoints,Healthy,High,Endpoint Lead,2025-09-22,2025-12-22,93,A few branch kiosks still unmanaged\
-CTRL-009,Identity Governance,Joiner-mover-leaver automation,At Risk,High,HR IT Owner,2025-07-18,2025-10-18,77,Delays in deprovisioning contractors in two BUs\
-CTRL-010,Third-Party Risk,Vendor security due diligence and continuous monitoring,At Risk,High,TPRM Manager,2025-06-30,2025-12-30,66,Backlog of reassessments for critical payment vendors\
-CTRL-011,Security Operations,Incident response playbooks and tabletop exercises,Healthy,Medium,SOC Manager,2025-04-15,2025-10-15,86,Need updated cloud breach scenario\
-CTRL-012,Application Security,API gateway enforcement and rate limiting,Fail,High,App Platform Owner,2025-03-10,2025-09-10,61,Several external APIs bypass the gateway}
+ControlID,Domain,ControlName,Status,Criticality,Owner,LastAuditDate,NextReviewDate,CoveragePercent,Notes
+CTRL-001,IAM,Quarterly privileged access recertification,Fail,High,Director IAM,2025-08-15,2025-11-15,72,Multiple overdue recerts in trading and payments
+CTRL-002,Cloud Security,Cloud configuration baseline enforcement,At Risk,High,Cloud SecOps Lead,2025-09-01,2025-12-01,68,Gaps in storage encryption and public access policies
+CTRL-003,Security Operations,Centralized logging and monitoring,Healthy,High,SOC Manager,2025-07-30,2025-10-30,91,Coverage gaps remain for legacy branch systems
+CTRL-004,Data Security,Data loss prevention on email and file sharing,At Risk,Medium,Data Security Lead,2025-09-10,2025-12-10,64,Rules do not fully cover wealth and M&A teams
+CTRL-005,Application Security,Secure SDLC with mandatory code scanning,Healthy,High,AppSec Manager,2025-08-20,2025-11-20,88,Some third-party APIs not included in pipeline
+CTRL-006,Network & Infrastructure,Network segmentation for high-value assets,At Risk,High,Network Engineering,2025-06-05,2025-12-05,71,Legacy VPN and flat segments in two data centers
+CTRL-007,Governance & Compliance,Formal risk acceptance and exception tracking,Fail,Medium,Risk Governance Director,2025-05-12,2025-11-12,59,"Manual spreadsheet tracking, no single system of record"
+CTRL-008,Endpoint Security,EDR coverage for corporate and branch endpoints,Healthy,High,Endpoint Lead,2025-09-22,2025-12-22,93,A few branch kiosks still unmanaged
+CTRL-009,Identity Governance,Joiner-mover-leaver automation,At Risk,High,HR IT Owner,2025-07-18,2025-10-18,77,Delays in deprovisioning contractors in two BUs
+CTRL-010,Third-Party Risk,Vendor security due diligence and continuous monitoring,At Risk,High,TPRM Manager,2025-06-30,2025-12-30,66,Backlog of reassessments for critical payment vendors
+CTRL-011,Security Operations,Incident response playbooks and tabletop exercises,Healthy,Medium,SOC Manager,2025-04-15,2025-10-15,86,Need updated cloud breach scenario
+CTRL-012,Application Security,API gateway enforcement and rate limiting,Fail,High,App Platform Owner,2025-03-10,2025-09-10,61,Several external APIs bypass the gateway

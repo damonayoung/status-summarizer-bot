@@ -1,20 +1,13 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2822
-\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\margl1440\margr1440\vieww11520\viewh8400\viewkind0
-\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
-
-\f0\fs24 \cf0 TaskID,Program,Category,Description,Owner,Status,StartDate,DueDate,PercentComplete,BlockerFlag,RelatedRiskID\
-TASK-001,Cyber Resilience,Risk Reduction,Implement automated privileged access recertification for trading systems,Director IAM,In Progress,2025-09-01,2025-12-15,55,Yes,R1\
-TASK-002,Cloud Hardening,Configuration,Roll out baseline config templates for all S3-like storage buckets,Cloud SecOps Lead,In Progress,2025-08-15,2025-11-30,70,No,R2\
-TASK-003,Fraud Detection Uplift,Analytics,Deploy new fraud models for digital banking login anomalies,SOC Manager,Not Started,2025-11-10,2026-02-28,0,No,R3\
-TASK-004,Secure SDLC Expansion,Process,Integrate API scanning into CI/CD for all external-facing APIs,AppSec Manager,In Progress,2025-09-20,2025-12-31,45,Yes,R4\
-TASK-005,Network Segmentation,Infrastructure,Segment legacy data center networks hosting payment systems,Network Engineering,In Progress,2025-07-01,2025-11-30,60,Yes,R5\
-TASK-006,DLP Enhancement,Data Protection,Expand DLP policies to wealth and M&A business units,Data Security Lead,Not Started,2025-11-01,2026-03-31,0,No,R6\
-TASK-007,Vendor Reassessment,Third-Party Risk,Complete security reassessments for top 10 critical cloud vendors,TPRM Manager,In Progress,2025-09-10,2026-01-31,35,No,R7\
-TASK-008,Risk Governance Uplift,Governance,Implement centralized risk acceptance and exception workflow,Risk Governance Director,Not Started,2025-10-15,2026-04-30,0,No,R8\
-TASK-009,Ransomware Playbook,Uplift,Update and exercise ransomware response playbooks for branches,SOC Manager,In Progress,2025-08-25,2025-12-10,50,No,R9\
-TASK-010,Identity Hygiene,Operations,Remediate over-privileged service accounts in production,Director IAM,In Progress,2025-09-05,2025-11-25,65,Yes,R10\
-TASK-011,Breach Simulation,Exercise,Run red team exercise focused on cloud data exfiltration,CISO,Planned,2025-11-20,2026-02-15,0,No,R2\
-TASK-012,Branch Endpoint Uplift,Infrastructure,Replace unsupported branch endpoints and enforce EDR,Endpoint Lead,In Progress,2025-09-30,2026-01-15,40,No,R9}
+TaskID,Program,Category,Description,Owner,Status,StartDate,DueDate,PercentComplete,BlockerFlag,RelatedRiskID
+TASK-001,Cyber Resilience,Risk Reduction,Implement automated privileged access recertification for trading systems,Director IAM,In Progress,2025-09-01,2025-12-15,55,Yes,R1
+TASK-002,Cloud Hardening,Configuration,Roll out baseline config templates for all S3-like storage buckets,Cloud SecOps Lead,In Progress,2025-08-15,2025-11-30,70,No,R2
+TASK-003,Fraud Detection Uplift,Analytics,Deploy new fraud models for digital banking login anomalies,SOC Manager,Not Started,2025-11-10,2026-02-28,0,No,R3
+TASK-004,Secure SDLC Expansion,Process,Integrate API scanning into CI/CD for all external-facing APIs,AppSec Manager,In Progress,2025-09-20,2025-12-31,45,Yes,R4
+TASK-005,Network Segmentation,Infrastructure,Segment legacy data center networks hosting payment systems,Network Engineering,In Progress,2025-07-01,2025-11-30,60,Yes,R5
+TASK-006,DLP Enhancement,Data Protection,Expand DLP policies to wealth and M&A business units,Data Security Lead,Not Started,2025-11-01,2026-03-31,0,No,R6
+TASK-007,Vendor Reassessment,Third-Party Risk,Complete security reassessments for top 10 critical cloud vendors,TPRM Manager,In Progress,2025-09-10,2026-01-31,35,No,R7
+TASK-008,Risk Governance Uplift,Governance,Implement centralized risk acceptance and exception workflow,Risk Governance Director,Not Started,2025-10-15,2026-04-30,0,No,R8
+TASK-009,Ransomware Playbook,Uplift,Update and exercise ransomware response playbooks for branches,SOC Manager,In Progress,2025-08-25,2025-12-10,50,No,R9
+TASK-010,Identity Hygiene,Operations,Remediate over-privileged service accounts in production,Director IAM,In Progress,2025-09-05,2025-11-25,65,Yes,R10
+TASK-011,Breach Simulation,Exercise,Run red team exercise focused on cloud data exfiltration,CISO,Planned,2025-11-20,2026-02-15,0,No,R2
+TASK-012,Branch Endpoint Uplift,Infrastructure,Replace unsupported branch endpoints and enforce EDR,Endpoint Lead,In Progress,2025-09-30,2026-01-15,40,No,R9
