@@ -4199,6 +4199,96 @@ def markdown_to_html_sections(markdown_text: str) -> str:
     return '\n'.join(html_parts)
 
 
+def markdown_to_html_basic(markdown_text: str) -> str:
+    """
+    Convert plain markdown (headings, bullets, numbered lists, tables, blockquotes,
+    bold, code) to semantic HTML without imposing any report-specific layout.
+
+    Used for the cyber scenario's narrative so the whole model-written report reaches
+    the HTML page regardless of which section headings the model emits.
+    """
+    import html as _html
+    import re as _re
+
+    def inline(text: str) -> str:
+        text = _html.escape(text, quote=False)
+        text = _re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', text)
+        text = _re.sub(r'`(.+?)`', r'<code>\1</code>', text)
+        return text
+
+    out: List[str] = []
+    list_tag = None   # 'ul' | 'ol' | None
+    in_table = False
+
+    def close_list():
+        nonlocal list_tag
+        if list_tag:
+            out.append(f'</{list_tag}>')
+            list_tag = None
+
+    def close_table():
+        nonlocal in_table
+        if in_table:
+            out.append('</tbody></table>')
+            in_table = False
+
+    lines = markdown_text.split('\n')
+    i = 0
+    while i < len(lines):
+        raw = lines[i]
+        line = raw.strip()
+
+        if not line:
+            close_list(); close_table()
+        elif line.startswith('#'):
+            close_list(); close_table()
+            level = len(line) - len(line.lstrip('#'))
+            tag = {1: 'h3', 2: 'h4'}.get(level, 'h5')
+            out.append(f'<{tag}>{inline(line[level:].strip())}</{tag}>')
+        elif line.startswith('|'):
+            close_list()
+            cells = [c.strip() for c in line.strip('|').split('|')]
+            if not in_table:
+                out.append('<table class="table">')
+                is_header = i + 1 < len(lines) and set(lines[i + 1].strip()) <= set('|-: ')
+                if is_header:
+                    out.append('<thead><tr>' + ''.join(f'<th>{inline(c)}</th>' for c in cells) + '</tr></thead><tbody>')
+                    i += 2
+                    in_table = True
+                    continue
+                out.append('<tbody>')
+                in_table = True
+            out.append('<tr>' + ''.join(f'<td>{inline(c)}</td>' for c in cells) + '</tr>')
+        elif line in ('---', '***'):
+            close_list(); close_table()
+            out.append('<hr>')
+        elif line.startswith('>'):
+            close_list(); close_table()
+            out.append(f'<p><em>{inline(line[1:].strip())}</em></p>')
+        elif _re.match(r'^[-*]\s+', line):
+            close_table()
+            if list_tag != 'ul':
+                close_list(); out.append('<ul>'); list_tag = 'ul'
+            item = _re.sub(r"^[-*]\s+", '', line)
+            out.append(f'<li>{inline(item)}</li>')
+        elif _re.match(r'^\d+\.\s+', line):
+            close_table()
+            if list_tag != 'ol':
+                close_list(); out.append('<ol>'); list_tag = 'ol'
+            item = _re.sub(r"^\d+\.\s+", '', line)
+            out.append(f'<li>{inline(item)}</li>')
+        elif list_tag and raw.startswith((' ', '\t')):
+            # indented continuation of the previous list item
+            out[-1] = out[-1][:-5] + ' ' + inline(line) + '</li>'
+        else:
+            close_list(); close_table()
+            out.append(f'<p>{inline(line)}</p>')
+        i += 1
+
+    close_list(); close_table()
+    return '\n'.join(out)
+
+
 def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None, risk_context: Optional[Dict[str, Any]] = None, ebitda_chart_path: Optional[str] = None, cyber_context: Optional[Dict[str, Any]] = None) -> str:
     """Write summary to HTML file using template."""
     # Get output config from scenario or default
@@ -4231,58 +4321,17 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
     # Convert markdown summary to HTML
     html_content = markdown_to_html_sections(summary)
 
-    # Extract Analyst Notes section for Cyber PMO scenario
+    # Cyber PMO: the whole narrative goes to the page via the plain converter, so it no longer
+    # depends on the model emitting one particular heading. If the model does include an
+    # "Analyst Notes & Key Insights" section, it is also extracted for the insight-cards grid.
+    narrative_html = ""
     analyst_notes_content = ""
     if scenario == 'sentient_cyber_pmo':
-        # Extract the "Analyst Notes & Key Insights" section from markdown
         import re
-        match = re.search(r'# Analyst Notes & Key Insights\n+(.*?)(?=\n---|\Z)', summary, re.DOTALL)
+        narrative_html = markdown_to_html_basic(summary)
+        match = re.search(r'#+\s*Analyst Notes & Key Insights\s*\n+(.*?)(?=\n#\s|\n---|\Z)', summary, re.DOTALL)
         if match:
-            analyst_notes_md = match.group(1).strip()
-            # Convert markdown to HTML with proper list handling
-            lines = analyst_notes_md.split('\n')
-            html_lines = []
-            in_list = False
-
-            for line in lines:
-                if line.startswith('### '):
-                    # Close any open list before starting new heading
-                    if in_list:
-                        html_lines.append('</ul>')
-                        in_list = False
-                    heading = line[4:]  # Remove '### '
-                    html_lines.append(f'<h3>{heading}</h3>')
-                elif line.startswith('- '):
-                    # Start list if not already in one
-                    if not in_list:
-                        html_lines.append('<ul>')
-                        in_list = True
-                    item = line[2:]  # Remove '- '
-                    # Convert markdown formatting
-                    item = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', item)
-                    item = re.sub(r'`(.*?)`', r'<code>\1</code>', item)
-                    html_lines.append(f'<li>{item}</li>')
-                elif line.strip() == '':
-                    # Close list on empty line
-                    if in_list:
-                        html_lines.append('</ul>')
-                        in_list = False
-                else:
-                    # Regular paragraph text
-                    if in_list:
-                        html_lines.append('</ul>')
-                        in_list = False
-                    if line.strip():
-                        # Convert markdown formatting
-                        line = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', line)
-                        line = re.sub(r'`(.*?)`', r'<code>\1</code>', line)
-                        html_lines.append(f'<p>{line}</p>')
-
-            # Close any remaining open list
-            if in_list:
-                html_lines.append('</ul>')
-
-            analyst_notes_content = '\n'.join(html_lines)
+            analyst_notes_content = markdown_to_html_basic(match.group(1).strip())
 
     # Prepare template variables
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -4292,7 +4341,8 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
     template_vars = {
         'title': report_title,
         'date': today,
-        'content': html_content if scenario != 'sentient_cyber_pmo' else analyst_notes_content,
+        'content': html_content if scenario != 'sentient_cyber_pmo' else narrative_html,
+        'analyst_notes_content': analyst_notes_content,
         'timestamp': timestamp,
         'scenario': scenario
     }
@@ -4329,6 +4379,12 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
         if cyber_context:
             # Merge all cyber context data into template vars
             template_vars.update(cyber_context)
+            detailed = cyber_context.get("cyber_ebitda_detailed") or {}
+            if detailed.get("total_impact_millions") is not None:
+                template_vars['exec_why_matters'] = (
+                    f"${detailed['total_impact_millions']:.1f}M EBITDA exposure across regulatory, "
+                    f"downtime, fraud, and operating-expense categories."
+                )
 
     else:
         # Default KPI values for standard reports
@@ -4379,12 +4435,6 @@ def prioritize_cyber_context(cyber_context: Dict[str, Any]) -> Dict[str, Any]:
 
     # === 1. Top 5 Risks by EBITDA Impact ===
     risks_df = cyber_context.get("risks", pd.DataFrame())
-            detailed = cyber_context.get("cyber_ebitda_detailed") or {}
-            if detailed.get("total_impact_millions") is not None:
-                template_vars['exec_why_matters'] = (
-                    f"${detailed['total_impact_millions']:.1f}M EBITDA exposure across regulatory, "
-                    f"downtime, fraud, and operating-expense categories."
-                )
 
     if not risks_df.empty and "EBITDA_Impact" in risks_df.columns:
         # Sort by EBITDA_Impact descending, take top 5

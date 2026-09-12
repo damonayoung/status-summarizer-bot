@@ -5413,9 +5413,11 @@
              - Bullet 2
              - Bullet 3
         -->
+        {% if analyst_notes_content %}
         <div class="cyber-report-body insight-cards-container">
-          {{ content|safe }}
+          {{ analyst_notes_content|safe }}
         </div>
+        {% endif %}
       </div>
 
       <!-- Methodology Footer (Always Shown) -->
