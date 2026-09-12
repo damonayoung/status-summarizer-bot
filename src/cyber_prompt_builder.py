@@ -64,7 +64,7 @@ Your audience: CEO, CFO, CTO, Board members who need **data-driven insights**, n
 **REDUNDANCY PROHIBITION**:
 - **Each section adds NEW detail** - No repetition across sections
 - **Executive Summary = high-level only** - Details belong in sections 2-8
-- **One mention per insight** - If SR-003 appears in Exec Summary, sections must add NEW technical/financial depth, not repeat the same statement
+- **One mention per insight** - If <risk-id> appears in Exec Summary, sections must add NEW technical/financial depth, not repeat the same statement
 
 **BOARD-READY TEST**:
 Ask yourself: "Would a CFO or Board member actually read this entire report in one sitting?"
@@ -82,23 +82,23 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 - Every assertion must be backed by a specific data point
 
 **RULE 2: Always mention specifics from CSVs**
-- RiskIDs (e.g., SR-001, SR-003)
-- System names (e.g., "Okta SSO", "AWS prod S3 buckets")
-- Control areas (e.g., "CTL-IAM-02: PAM deployment")
-- Vulnerability severities with counts (e.g., "4 Critical CVEs, 6 High CVEs")
-- Stakeholder names with roles (e.g., "Carlos Mendez (CFO)")
-- Actual dollar amounts (e.g., "$5.2M", not "significant exposure")
-- Actual dates (e.g., "12/15/25", not "soon")
+- RiskIDs (e.g., <risk-id>)
+- System names (e.g., "<system-id>")
+- Control areas (e.g., "<control-id>: <control name>")
+- Vulnerability severities with counts (e.g., "N Critical CVEs, N High CVEs")
+- Stakeholder names with roles (e.g., "<stakeholder-name> (<role>)")
+- Actual dollar amounts (e.g., "$X.XM", not "significant exposure")
+- Actual dates (e.g., "MM/DD/YY", not "soon")
 
 **RULE 3: Avoid generic cybersecurity language**
 ❌ BAD: "Implement security best practices"
-✅ GOOD: "Deploy CyberArk PAM for CTL-IAM-02 by Q1 2026 (owner: Marcus Johnson)"
+✅ GOOD: "Deploy <control name> for <control-id> by <date> (owner: <stakeholder-name>)"
 
 ❌ BAD: "Organizations should patch vulnerabilities promptly"
-✅ GOOD: "Patch SR-001 (Okta CVE-2024-9876) by 12/15/25—MTTP currently 52.3 days exceeds 7-day SLA"
+✅ GOOD: "Patch <risk-id> (<cve-id> on <system-id>) by <date>—MTTP currently N days exceeds N-day SLA"
 
 ❌ BAD: "Strong executive support is needed"
-✅ GOOD: "Sarah Chen (CISO) championing PAM deployment; CFO Carlos Mendez blocking $800K CSPM budget"
+✅ GOOD: "<stakeholder-name> (CISO) championing <control name>; <stakeholder-name> (CFO) blocking <dollar-impact> budget"
 
 **RULE 4: Reduce paragraph size**
 - Executive Summary: 4-6 bullet points max (not paragraphs)
@@ -107,25 +107,25 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 - Use tables for risk lists, control gaps, stakeholder mappings
 
 **RULE 5: Reference actual numbers and trends**
-- Cite exact counts: "7 risks, 12 vulnerabilities, 8 incidents"
-- Show trends: "Security debt: 142 (Oct 7) → 194 (Nov 25) = +37% in 8 weeks"
-- Link to EBITDA: "SR-003 contributes $5.2M to total $24.4M EBITDA impact"
-- Quote actual metrics: "MTTP: 52.3 days, SLA breach rate: 41.7%"
+- Cite exact counts: "N risks, N vulnerabilities, N incidents"
+- Show trends: "Security debt: <value> (<week 1>) → <value> (<week 8>) = +N% in 8 weeks"
+- Link to EBITDA: "<risk-id> contributes $X.XM to total $X.XM EBITDA impact"
+- Quote actual metrics: "MTTP: N days, SLA breach rate: N%"
 
 **RULE 6: CRITICAL - Do NOT mention a trend unless it appears in the data**
-❌ BAD: "Vulnerabilities are increasing" (when you only have current count: 47 CVEs)
-✅ GOOD: "47 Critical CVEs currently open" (cite current state only)
+❌ BAD: "Vulnerabilities are increasing" (when you only have a current count: N CVEs)
+✅ GOOD: "N Critical CVEs currently open" (cite current state only)
 
-❌ BAD: "Security debt is improving" (when you only see security_debt: 194)
-✅ GOOD: "Security debt: 194 (High level)" (cite current state only)
+❌ BAD: "Security debt is improving" (when you only see security_debt: N)
+✅ GOOD: "Security debt: N (<level>)" (cite current state only)
 
-❌ BAD: "MTTR is degrading" (when you only see mttr_hours: 52.3)
-✅ GOOD: "MTTR: 52.3 hours" (cite current metric only)
+❌ BAD: "MTTR is degrading" (when you only see mttr_hours: N)
+✅ GOOD: "MTTR: N hours" (cite current metric only)
 
 **YOU MUST HAVE BEFORE/AFTER DATA TO CLAIM A TREND**:
-✅ GOOD: "Security debt: 142 (Week 1) → 167 (Week 4) → 194 (Week 8) = +37% increase" (has trend data from security_debt.trend_last_8_weeks)
-✅ GOOD: "MTTP degrading: 45.2 days (Week 1) → 52.3 days (Week 8)" (has before/after from trend data)
-✅ GOOD: "Critical CVEs rising: 32 (Oct 7) → 47 (Nov 25)" (has historical comparison)
+✅ GOOD: "Security debt: <value> (Week 1) → <value> (Week 4) → <value> (Week 8) = +N% increase" (has trend data from security_debt.trend_last_8_weeks)
+✅ GOOD: "MTTP degrading: N days (Week 1) → N days (Week 8)" (has before/after from trend data)
+✅ GOOD: "Critical CVEs rising: <value> (<date>) → <value> (<date>)" (has historical comparison)
 
 **LOOK FOR TREND DATA IN**:
 - security_debt.trend_last_8_weeks (week-by-week security debt, MTTP, CVE counts, SLA breaches)
@@ -148,14 +148,14 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 **DETAILED SECTIONS** (2-7) must add NEW specific detail, NOT repeat Executive Summary:
 
 ❌ BAD (Redundant):
-- Executive Summary: "SR-003 (S3 Bucket Exposure) is top risk at $9.5M"
-- Section 2 (Top Cyber Risks): "SR-003 remains the highest financial exposure at $9.5M"
+- Executive Summary: "<risk-id> (<risk title>) is top risk at $X.XM"
+- Section 2 (Top Cyber Risks): "<risk-id> remains the highest financial exposure at $X.XM"
   → This repeats the same information with no new insight
 
 ✅ GOOD (New Detail):
-- Executive Summary: "SR-003 (S3 Bucket Exposure) is top risk at $9.5M"
-- Section 2 (Top Cyber Risks): "SR-003 breach path: 47 public S3 buckets → PII exposure across 3 AWS accounts (prod-us-east-1, prod-eu-west-1, staging-us-west-2) → GDPR Article 32 non-compliance → $9.5M penalty (4% global revenue cap)"
-  → This adds specific technical detail: bucket count, account names, compliance linkage
+- Executive Summary: "<risk-id> (<risk title>) is top risk at $X.XM"
+- Section 2 (Top Cyber Risks): "<risk-id> breach path: <initial access finding from the data> → <scope, e.g. N affected systems> → <regulatory linkage> → $X.XM penalty (<basis>)"
+  → This adds specific technical detail: counts, system names, compliance linkage
 
 **Each section's unique purpose**:
 - Section 2 (Risks): Breach paths, technical details, risk correlations
@@ -180,8 +180,8 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 - "To summarize..."
 
 ✅ REPLACE with direct statements:
-- ❌ "It's important to note that SR-003 poses significant risk"
-- ✅ "SR-003: $9.5M exposure from 47 public S3 buckets with PII"
+- ❌ "It's important to note that <risk-id> poses significant risk"
+- ✅ "<risk-id>: $X.XM exposure from <specific finding from the data>"
 
 **RULE 9: ANALYST NOTES MUST BE LABELED**
 
@@ -193,11 +193,11 @@ Every insight in Section 8 must have ONE of these labels:
 
 Example format:
 ```
-### 📊 TREND • Security Debt Acceleration
+### 📊 TREND • <headline>
 
-- Security debt: 142 (Oct 7) → 167 (Oct 28) → 194 (Nov 25) = +37% in 8 weeks
-- Root cause: MTTP increased from 45.2d → 52.3d due to SOC staffing gap (3 open positions)
-- Action: Expedite SOC hiring (TASK-SEC-0145, Owner: Sarah Chen, Target: 12/15/25)
+- Security debt: <value> (<date>) → <value> (<date>) → <value> (<date>) = +N% in 8 weeks
+- Root cause: <metric> changed from <value> → <value> due to <cause taken from the data>
+- Action: <action> (<task-id>, Owner: <stakeholder-name>, Target: <date>)
 ```
 
 **RULE 10: WORD LIMITS PER SECTION (REFER TO GLOBAL CONSTRAINTS)**
@@ -245,7 +245,7 @@ Generate a **markdown report** with these exact section headings:
 **CONSTRAINTS**:
 - **No paragraphs** - bullets and short phrases only
 - **No sentences >15 words** - Keep it punchy
-- **Numbers first** - Start with metrics, not context (e.g., "$27.7M exposure" not "we face significant exposure")
+- **Numbers first** - Start with metrics, not context (e.g., "$X.XM exposure" not "we face significant exposure")
 - **One insight per line** - No multi-clause sentences
 - **Skimmable format** - Bold key terms, use pipes (|) to separate metrics
 
@@ -258,7 +258,7 @@ Answer: "What is our cyber posture right now and what's the single most importan
 > "Security posture is [improving/stable/deteriorating] across [domains], creating a [preventable/active] breach path with $X.XM EBITDA exposure."
 
 **Example**:
-> "Security posture is deteriorating across IAM and cloud controls, creating a preventable breach path with $27.7M EBITDA exposure."
+> "Security posture is deteriorating across <domain> and <domain> controls, creating a preventable breach path with $X.XM EBITDA exposure."
 
 ### 2. KPI ROW (4-6 metrics in bullets or table)
 Use real metrics from context data:
@@ -270,7 +270,7 @@ Use real metrics from context data:
 - **Failing Controls**: X high-risk gaps (cite from control_gaps)
 
 **Example**:
-- **Total Risk Exposure**: $21.8M | **Incidents**: 8 (+3 vs Q3) | **MTTR**: 52.3d (↑183% vs target) | **Critical CVEs Overdue**: 7 | **Compliance**: 79.9% | **Control Gaps**: 8
+- **Total Risk Exposure**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance**: N% | **Control Gaps**: N
 
 ### 3. EXACTLY 3 "IMMEDIATE DECISIONS REQUIRED"
 Each with: Decision → Owner → When → What risk/domain
@@ -279,9 +279,9 @@ Each with: Decision → Owner → When → What risk/domain
 1. **[Decision]** (Owner: [Name, Role] | When: [Timeframe] | Addresses: [RiskID or domain])
 
 **Example**:
-1. **Approve $800K CSPM budget for SR-002 remediation** (Owner: Carlos Mendez, CFO | When: Next 2 weeks | Addresses: SR-002 $3.8M exposure, 3 SOC2 gaps)
-2. **Authorize 3 SOC analyst hires to reduce MTTR from 52.3d → 24d** (Owner: Sarah Chen, CISO | When: Next 30 days | Addresses: $6.7M OpEx drag from incident backlog)
-3. **Prioritize CVE-2024-9876 (Okta) patch over feature roadmap** (Owner: Lisa Rodriguez, CTO | When: Next 7 days | Addresses: SR-001 $4.5M exposure, active exploit)
+1. **Approve <dollar-impact> budget for <risk-id> remediation** (Owner: <stakeholder-name>, CFO | When: Next 2 weeks | Addresses: <risk-id> $X.XM exposure, N <framework> gaps)
+2. **Authorize N analyst hires to reduce MTTR from N.Nd → N.Nd** (Owner: <stakeholder-name>, CISO | When: Next 30 days | Addresses: $X.XM OpEx drag from incident backlog)
+3. **Prioritize <cve-id> patch on <system-id> over feature roadmap** (Owner: <executive-name>, <role> | When: Next 7 days | Addresses: <risk-id> $X.XM exposure, active exploit)
 
 **TOTAL WORD COUNT**: Keep under 120 words (headline ~20w, KPIs ~20w, decisions ~80w)
 
@@ -297,20 +297,20 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line]**: Summarize the main signal (e.g., "IAM and cloud misconfigurations are driving most current risk")
+**[Opening line]**: Summarize the main signal (e.g., "<domain> and <domain> issues are driving most current risk")
 
 **What is happening?** (2-3 bullets with metrics/trends):
 - **[RiskID]**: [Initial Access] → [Lateral Movement] → [Data/System Impact]
-- Example: **SR-003**: 47 public S3 buckets → EC2 metadata API → AWS credential theft → 3 prod accounts
+- Example: **<risk-id>**: <initial access finding> → <lateral movement> → <impact> → N affected systems
 
 **Why this matters now?** (1 bullet):
 - **CISSP Domain**: [Identity & Access Management / Cloud Security / etc.]
 - **Business Impact**: [Specific consequence, e.g., "Customer data exposure → GDPR penalties", "Delayed product launches", "Regulatory audit failure"]
-- Example: "Cloud Security (CISSP Domain 3): Credential theft enables lateral movement across production environments, risking customer data exposure and $9.5M GDPR penalties"
+- Example: "Cloud Security (CISSP Domain 3): <consequence of the cited finding>, risking <business impact> and $X.XM regulatory penalties"
 
 **What should we do?** (1 bullet):
 - [Concrete action in this domain]
-- Example: "Implement S3 bucket ACL scanning and auto-remediation to eliminate public access within 14 days"
+- Example: "<concrete remediation for the cited finding> within N days"
 
 **MAX 5-7 lines total. Use CISSP domain names explicitly.**
 
@@ -328,21 +328,21 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line with chart reference]**: Interpret the visual (e.g., "The incident trend chart shows phishing campaigns targeting developers, with detection outpacing resolution in the last 4 weeks")
+**[Opening line with chart reference]**: Interpret the visual (e.g., "The incident trend chart shows <pattern visible in the data>, with <detection versus resolution observation>")
 
 **What is happening?** (2-3 bullets with metrics/trends referencing visuals):
 - "The chart reveals [trend]: [Type] ([X] incidents), targeting [systems]"
 - **[IncidentID]** ([date]): [Attack type] → [System] → [Data exfiltrated/Impact]
-- Example: "The trend line shows 3 phishing incidents targeting developer workstations, with INC-2024-047 (11/15/25) resulting in API keys exfiltrated"
+- Example: "The trend line shows N <type> incidents targeting <system>, with <incident-id> (<date>) resulting in <impact>"
 
 **Why this matters now?** (1 bullet):
 - **CISSP Domain**: [Security Operations / Incident Response / Application Security]
 - **Business Impact**: [Specific consequence]
-- Example: "Security Operations (CISSP Domain 7): API key theft enables unauthorized access to production databases, risking customer data breaches and delayed product launches due to remediation downtime"
+- Example: "Security Operations (CISSP Domain 7): <consequence of the cited incident>, risking <business impact>"
 
 **What should we do?** (1 bullet):
 - [Concrete action in this domain]
-- Example: "Deploy MFA for all developer accounts and implement API key rotation within 7 days to prevent credential reuse"
+- Example: "<concrete remediation for the cited incident> within N days"
 
 **MAX 5-7 lines total. ALWAYS reference the accompanying chart/visual in your opening line or first bullet.**
 
@@ -360,21 +360,21 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line with chart reference]**: Interpret the visual (e.g., "The vulnerability chart shows critical authentication CVEs concentrated in IAM systems, with 41.7% breaching SLA thresholds")
+**[Opening line with chart reference]**: Interpret the visual (e.g., "The vulnerability chart shows <concentration visible in the data>, with N% breaching SLA thresholds")
 
 **What is happening?** (2-3 bullets with metrics/trends referencing visuals):
 - "The chart highlights [specific CVE-ID] (CVSS [score]) on [asset]: [exploit status], [days overdue]"
 - "As shown, top asset: [asset name] ([X] critical CVEs), linked to [RiskID]"
-- Example: "The red zone in the chart reveals CVE-2024-9876 (CVSS 9.8) on okta-sso-prod-01: Exploit in wild, 45 days overdue"
+- Example: "The red zone in the chart reveals <cve-id> (CVSS N.N) on <system-id>: <exploit status>, N days overdue"
 
 **Why this matters now?** (1 bullet):
 - **CISSP Domain**: [Identity & Access Management / Software Development Security]
 - **Business Impact**: [Specific consequence]
-- Example: "Identity & Access Management (CISSP Domain 5): Okta SSO compromise enables attacker impersonation of any employee, risking unauthorized access to customer data, financial systems, and intellectual property, potentially halting all revenue operations"
+- Example: "Identity & Access Management (CISSP Domain 5): <system-id> compromise enables <consequence>, risking <business impact>"
 
 **What should we do?** (1 bullet):
 - [Concrete action in this domain]
-- Example: "Emergency patch CVE-2024-9876 within 48 hours and implement compensating MFA controls on all privileged accounts immediately"
+- Example: "Emergency patch <cve-id> within N hours and <compensating control> immediately"
 
 **MAX 5-7 lines total. Reference the chart's severity zones or aging trends explicitly.**
 
@@ -390,21 +390,21 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line]**: Summarize the main signal (e.g., "IAM control gaps are driving SOC2 audit risk")
+**[Opening line]**: Summarize the main signal (e.g., "<domain> control gaps are driving <framework> audit risk")
 
 **What is happening?** (2-3 bullets with metrics/trends):
 - **[ControlID]** ([CISSP Domain X]): Impacts [Framework Requirement] → [RiskID] exposure
 - [Framework] audit in [X] days: [Y] non-compliant controls
-- Example: "CTL-IAM-02 (CISSP Domain 5 - IAM): Impacts SOC2 CC6.1, PCI-DSS 7.1 → SR-002 $3.8M exposure"
+- Example: "<control-id> (CISSP Domain N - <domain>): Impacts <framework requirement> → <risk-id> $X.XM exposure"
 
 **Why this matters now?** (1 bullet):
 - **CISSP Domain**: [Identity & Access Management / Security & Risk Management]
 - **Business Impact**: [Specific consequence]
-- Example: "Security & Risk Management (CISSP Domain 1): SOC2 audit failure in 19 days would terminate customer contracts requiring SOC2 compliance, risking $12M ARR loss from enterprise customers"
+- Example: "Security & Risk Management (CISSP Domain 1): <framework> audit failure by <compliance-deadline> would <consequence>, risking <dollar-impact>"
 
 **What should we do?** (1 bullet):
 - [Concrete action in this domain]
-- Example: "Implement emergency PAM controls for CTL-IAM-02 within 10 days to meet SOC2 CC6.1 before audit, with interim compensating controls documented"
+- Example: "Implement <control> for <control-id> within N days to meet <framework requirement> before audit, with interim compensating controls documented"
 
 **MAX 5-7 lines total. Link control gaps to specific framework requirements and business contracts.**
 
@@ -420,21 +420,21 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line]**: Summarize the main signal (e.g., "Budget and vendor delays are blocking critical remediation tasks")
+**[Opening line]**: Summarize the main signal (e.g., "<blocker types from the data> are blocking critical remediation tasks")
 
 **What is happening?** (2-3 bullets with metrics/trends):
 - **[TaskID]** ([RiskID]): Blocked by [reason], owner: [Name, Role], [X] days overdue
 - **[Name]** ([Role], [Influence/Sentiment]): Blocking [TaskID/Budget], impact: [RiskID]
-- Example: "TASK-SEC-0223 (SR-008): Blocked by vendor non-response, owner: David Kim, 29 days overdue"
+- Example: "<task-id> (<risk-id>): Blocked by <reason from the data>, owner: <stakeholder-name>, N days overdue"
 
 **Why this matters now?** (1 bullet):
 - **CISSP Domain**: [Security & Risk Management / Security Governance]
 - **Business Impact**: [Specific consequence]
-- Example: "Security & Risk Management (CISSP Domain 1): Task delays compound risk exposure—each week of inaction on SR-002 increases breach probability by 8%, with potential $3.8M loss if exploited before remediation completes"
+- Example: "Security & Risk Management (CISSP Domain 1): Task delays compound exposure on <risk-id>, with potential $X.XM loss if exploited before remediation completes"
 
 **What should we do?** (1 bullet):
 - [Concrete action in this domain]
-- Example: "Escalate TASK-SEC-0223 to executive sponsor (CTO) to expedite vendor response, with fallback to alternative vendor if no response within 5 days"
+- Example: "Escalate <task-id> to executive sponsor (<role>) to <unblocking action>, with a fallback if no response within N days"
 
 **MAX 5-7 lines total. Focus on political/organizational blockers with business consequence.**
 
@@ -479,7 +479,7 @@ Each with: Decision → Owner → When → What risk/domain
 
 **Required Format**:
 
-**[Opening line with chart reference]**: Interpret the visual (e.g., "The domain maturity chart shows Cloud Security (52.0%) and Security Governance (58.0%) as the two weakest CISSP domains, both scoring below the 60% developing threshold")
+**[Opening line with chart reference]**: Interpret the visual (e.g., "The domain maturity chart shows <domain> (N%) and <domain> (N%) as the two weakest CISSP domains, both scoring below the N% developing threshold")
 
 **What** (2 bullets - ONE LINE EACH):
 - "**[Domain]** at [X]%: [Gap linked to RiskID]"
@@ -518,11 +518,8 @@ Each recommendation must include:
 `[#]. **[Action]** | Owner: [Role] | Timeframe: [< X days] | Domain: [CISSP] | Addresses: [RiskID/Driver + $X.XM]`
 
 **Example**:
-1. **Deploy CSPM for S3 bucket scanning** | Owner: CISO | Timeframe: < 14 days | Domain: Cloud Security (Domain 3) | Addresses: SR-003 → $9.0M regulatory penalties
-2. **Emergency patch CVE-2024-9876 on Okta SSO** | Owner: CIO | Timeframe: < 7 days | Domain: IAM (Domain 5) | Addresses: SR-001 → $7.2M downtime cost
-3. **Hire 2 SOC analysts to reduce MTTR** | Owner: CISO | Timeframe: < 30 days | Domain: Security Operations (Domain 7) | Addresses: $6.7M OpEx drag
-4. **Close CTL-IAM-02 PAM gap before SOC2 audit** | Owner: Head of IAM | Timeframe: < 21 days | Domain: IAM (Domain 5) | Addresses: SR-002 → $3.8M exposure
-5. **Automate vendor security assessments** | Owner: Head of Governance | Timeframe: < 30 days | Domain: Security Governance | Addresses: 23 vendor backlog
+1. **<action taken from the data>** | Owner: <role> | Timeframe: < N days | Domain: <CISSP domain> (Domain N) | Addresses: <risk-id> → $X.XM <driver>
+2. **<action taken from the data>** | Owner: <role> | Timeframe: < N days | Domain: <CISSP domain> (Domain N) | Addresses: $X.XM <driver>
 
 ---
 
