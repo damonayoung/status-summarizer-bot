@@ -5425,9 +5425,7 @@
         <h3>📋 Methodology & Assumptions</h3>
         <ul class="methodology-list">
           <li><strong>Data sources:</strong> 11 CSV exports (risks, vulnerabilities, incidents, controls, metrics, threat intel) as of {{ date }}</li>
-          <li><strong>Financial modeling:</strong> Revenue risk = 24hr SSO outage @ $1.2M/day; GDPR fine = 4% global revenue cap</li>
-          <li><strong>SLA thresholds:</strong> Critical CVEs (7d), High CVEs (30d); MTTR targets: Critical incidents (4h), High (24h)</li>
-          <li><strong>Security debt formula:</strong> <code>critical_vulns + high_vulns + overdue_tasks + control_gaps</code></li>
+          <li><strong>Assumptions:</strong> Impact coefficients, SLA thresholds and scoring weights are illustrative assumptions written into the code, not calibrated figures (see README).</li>
         </ul>
       </div>
     </section>
