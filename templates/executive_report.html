@@ -5388,7 +5388,7 @@
 
           <div class="ai-metric-pill metric-info">
             <div class="metric-label">EBITDA Impact</div>
-            <div class="metric-value">${{ ebitda_impact_components.total_impact_millions|default('23.6') }}M</div>
+            <div class="metric-value">${{ "%.1f"|format(cyber_ebitda_detailed.total_impact_millions|default(0)) }}M</div>
             <div class="metric-caption">Total security exposure</div>
           </div>
         </div>

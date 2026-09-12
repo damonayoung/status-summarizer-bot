@@ -2998,6 +2998,12 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     cyber_ebitda_detailed = compute_cyber_ebitda(context["cyber_data_frames"])
     context["cyber_ebitda_detailed"] = cyber_ebitda_detailed
 
+    # The two calculators disagreed on the headline figures. The detailed model drives the
+    # waterfall chart, so the summary's headline fields now read from it and every consumer
+    # (template, prompt JSON, console) shows one number. The detailed model itself is unchanged.
+    for _key in ("baseline_ebitda_millions", "total_impact_millions", "risk_adjusted_ebitda_millions"):
+        ebitda_impact[_key] = cyber_ebitda_detailed[_key]
+
     print(f"    ✓ Baseline EBITDA: ${cyber_ebitda_detailed['baseline_ebitda_millions']}M")
     print(f"    ✓ Regulatory penalties: ${cyber_ebitda_detailed['regulatory_penalties_millions']}M")
     print(f"    ✓ Downtime cost: ${cyber_ebitda_detailed['downtime_cost_millions']}M")
@@ -4373,6 +4379,12 @@ def prioritize_cyber_context(cyber_context: Dict[str, Any]) -> Dict[str, Any]:
 
     # === 1. Top 5 Risks by EBITDA Impact ===
     risks_df = cyber_context.get("risks", pd.DataFrame())
+            detailed = cyber_context.get("cyber_ebitda_detailed") or {}
+            if detailed.get("total_impact_millions") is not None:
+                template_vars['exec_why_matters'] = (
+                    f"${detailed['total_impact_millions']:.1f}M EBITDA exposure across regulatory, "
+                    f"downtime, fraud, and operating-expense categories."
+                )
 
     if not risks_df.empty and "EBITDA_Impact" in risks_df.columns:
         # Sort by EBITDA_Impact descending, take top 5
