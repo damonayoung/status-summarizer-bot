@@ -262,7 +262,7 @@ Answer: "What is our cyber posture right now and what's the single most importan
 
 ### 2. KPI ROW (4-6 metrics in bullets or table)
 Use real metrics from context data:
-- **Total Risk Exposure**: $X.XM (cite from total_exposure_millions)
+- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM (cite from total_exposure_millions)
 - **Incident Velocity**: X incidents (±Y% vs prior period if trend data exists, else just current count)
 - **MTTD/MTTR**: X.X days (cite from security_debt or computed_kpis)
 - **Critical Vulns Overdue**: X CVEs beyond SLA (cite from sla_breaches)
@@ -270,7 +270,9 @@ Use real metrics from context data:
 - **Failing Controls**: X high-risk gaps (cite from control_gaps)
 
 **Example**:
-- **Total Risk Exposure**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance**: N% | **Control Gaps**: N
+- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance**: N% | **Control Gaps**: N
+
+When both figures appear in the Executive Summary, distinguish the raw exposure sum (per-risk estimates added up) from the modeled EBITDA impact (total_ebitda_impact_millions from the waterfall); they are different quantities and must not be presented as the same number.
 
 ### 3. EXACTLY 3 "IMMEDIATE DECISIONS REQUIRED"
 Each with: Decision → Owner → When → What risk/domain
