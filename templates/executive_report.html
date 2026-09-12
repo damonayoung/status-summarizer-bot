@@ -4689,26 +4689,39 @@
       <div class="ebitda-section-header">
         <h2>💰 Cyber Financial Exposure: EBITDA Impact Analysis</h2>
         <p class="section-subtitle">
-          Enterprise-level financial modeling across 6 risk categories with executive investment recommendations
+          Six-component EBITDA model computed from the per-risk financial exposure file. Coefficients are illustrative assumptions written into the code.
         </p>
       </div>
+      {% if ebitda_data.top_risk_drivers and ebitda_data.total_impact_millions %}
+      {% set top3 = ebitda_data.top_risk_drivers[:3] %}
+      {% set top3_sum = top3|sum(attribute='impact_millions') %}
       <div class="section-headline critical">
-        Top 3 risks drive <strong>${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.5') + ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') + ebitda_data.top_risk_drivers[2].impact_millions|default('4.8') if ebitda_data.top_risk_drivers else '21.5' }}M</strong> ({{ ((((ebitda_data.top_risk_drivers[0].impact_millions|default(9.5) + ebitda_data.top_risk_drivers[1].impact_millions|default(7.2) + ebitda_data.top_risk_drivers[2].impact_millions|default(4.8)) / ebitda_data.total_impact_millions|default(27.7)) * 100)|round(0)|int) if ebitda_data.top_risk_drivers and ebitda_data.total_impact_millions else '78' }}% of ${{ ebitda_data.total_impact_millions|default('27.7') }}M total exposure): <strong>{{ ebitda_data.top_risk_drivers[0].risk_id|default('SR-003') }}</strong> regulatory (${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.5') }}M), <strong>{{ ebitda_data.top_risk_drivers[1].risk_id|default('SR-001') }}</strong> downtime (${{ ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') }}M), <strong>{{ ebitda_data.top_risk_drivers[2].risk_id|default('SR-002') }}</strong> fraud (${{ ebitda_data.top_risk_drivers[2].impact_millions|default('4.8') }}M)
+        Top {{ top3|length }} risks drive <strong>${{ "%.1f"|format(top3_sum) }}M</strong> ({{ ((top3_sum / ebitda_data.total_impact_millions) * 100)|round(0)|int }}% of ${{ "%.1f"|format(ebitda_data.total_impact_millions) }}M total impact): {% for d in top3 %}<strong>{{ d.risk_id }}</strong> {{ d.category|lower }} (${{ "%.1f"|format(d.impact_millions) }}M){% if not loop.last %}, {% endif %}{% endfor %}
       </div>
+      {% endif %}
 
       <!-- Waterfall Chart (CFO-Ready Investment Decision Lens) -->
       {% if chart_paths and chart_paths.cyber_ebitda_waterfall %}
       <div class="chart-panel chart-panel-visual-first">
         <div class="chart-panel-header">
-          <h3 class="chart-panel-title">EBITDA Impact Waterfall: Investment & Risk Decision Lens</h3>
-          <span class="chart-panel-tag">CFO-READY • 90-DAY SCENARIOS</span>
+          <h3 class="chart-panel-title">EBITDA Impact Waterfall</h3>
+          <span class="chart-panel-tag">MODEL OUTPUT</span>
         </div>
         <!-- VISUAL FIRST: Chart before narrative -->
         <img src="{{ chart_paths.cyber_ebitda_waterfall }}" alt="Cyber EBITDA Impact Waterfall" class="chart-panel-image-large">
 
         <!-- NARRATIVE: Sharp, CFO-friendly bullets -->
         <div class="chart-panel-insights chart-visual-driven">
-          <p class="chart-callout"><strong>The EBITDA waterfall chart shows</strong> {% if ebitda_data.top_risk_drivers %}{{ ebitda_data.top_risk_drivers[0].category|default('regulatory penalties') }} (${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.0') }}M) and {{ ebitda_data.top_risk_drivers[1].category|default('downtime costs') }} (${{ ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') }}M){% else %}regulatory penalties ($9.0M) and downtime costs ($7.2M){% endif %} as the two largest bars, together representing {{ (((ebitda_data.top_risk_drivers[0].impact_millions|default(9.0) + ebitda_data.top_risk_drivers[1].impact_millions|default(7.2)) / ebitda_data.total_impact_millions|default(27.7)) * 100)|round(0)|int if ebitda_data.top_risk_drivers else '58' }}% of total exposure.</p>
+          {% set bars = [
+            {'l': 'regulatory penalties', 'v': ebitda_data.regulatory_penalties_millions|default(0)},
+            {'l': 'downtime cost', 'v': ebitda_data.downtime_cost_millions|default(0)},
+            {'l': 'fraud risk', 'v': ebitda_data.fraud_risk_millions|default(0)},
+            {'l': 'operating-expense drag', 'v': ebitda_data.opex_drag_millions|default(0)},
+            {'l': 'remediation investment', 'v': ebitda_data.remediation_investment_millions|default(0)}
+          ]|sort(attribute='v', reverse=true) %}
+          {% if ebitda_data.total_impact_millions %}
+          <p class="chart-callout"><strong>The EBITDA waterfall chart shows</strong> {{ bars[0].l }} (${{ "%.1f"|format(bars[0].v) }}M) and {{ bars[1].l }} (${{ "%.1f"|format(bars[1].v) }}M) as the two largest bars, together {{ (((bars[0].v + bars[1].v) / ebitda_data.total_impact_millions) * 100)|round(0)|int }}% of the ${{ "%.1f"|format(ebitda_data.total_impact_millions) }}M total impact.</p>
+          {% endif %}
 
           <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #1e293b;">💰 Biggest Cost Drivers (Top 3 Bars):</h4>
           <ul>
@@ -4723,13 +4736,14 @@
             {% endif %}
           </ul>
 
-          <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #dc2626;">⏳ 90-Day Scenario Analysis:</h4>
+          <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #1e293b;">Model summary:</h4>
           <ul>
-            <li><strong>If we do nothing for 90 days:</strong> Top risks escalate—SR-003 exposure grows to full GDPR breach ($19.4M, 4% revenue cap), SR-001 exploit probability reaches 68% (active Okta campaigns), total exposure climbs to ${{ ((ebitda_data.total_impact_millions|default(27.7) * 1.39)|round(1)) }}M</li>
-            <li><strong>Controllable exposure in 90 days:</strong> ${{ ((ebitda_data.total_impact_millions|default(27.7) * 0.66)|round(1)) }}M (66% of total) can be eliminated through CSPM deployment for SR-003 ($800K investment → $9.0M risk reduction), emergency Okta patch for SR-001 ($50K → $7.2M reduction), and SOC staffing for SR-002 ($450K → $6.7M reduction)</li>
+            <li><strong>Gross exposure:</strong> ${{ "%.1f"|format(ebitda_data.gross_cyber_exposure_millions|default(0)) }}M across regulatory penalties, downtime cost, fraud risk and operating-expense drag, each summed from the per-risk financial exposure file.</li>
+            <li><strong>Remediation investment:</strong> ${{ "%.1f"|format(ebitda_data.remediation_investment_millions|default(0)) }}M, costed from open control gaps, open vulnerabilities by severity and overdue tasks at fixed per-item rates written into the code.</li>
+            {% if ebitda_data.gross_cyber_exposure_millions %}
+            <li><strong>Residual risk:</strong> ${{ "%.1f"|format(ebitda_data.residual_risk_millions|default(0)) }}M, the {{ ((ebitda_data.residual_risk_millions|default(0) / ebitda_data.gross_cyber_exposure_millions) * 100)|round(0)|int }}% of gross exposure the model assumes remains after remediation.</li>
+            {% endif %}
           </ul>
-
-          <p class="chart-action"><strong>CFO Decision Point:</strong> Invest $1.3M in 90-day remediation to eliminate ${{ ((ebitda_data.total_impact_millions|default(27.7) * 0.66)|round(1)) }}M exposure (ROI: {{ ((((ebitda_data.total_impact_millions|default(27.7) * 0.66) / 1.3)|round(1))) }}:1) or accept ${{ ((ebitda_data.total_impact_millions|default(27.7) * 1.39)|round(1)) }}M escalated risk if inaction continues.</p>
         </div>
       </div>
       {% endif %}
@@ -4740,69 +4754,61 @@
           <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--ink);">Financial Impact Breakdown</h3>
 
           <div class="attribution-section">
-            <h4>💸 Regulatory Penalties — ${{ ebitda_data.regulatory_penalties_millions|default('9.5') }}M</h4>
+            <h4>💸 Regulatory Penalties — ${{ "%.1f"|format(ebitda_data.regulatory_penalties_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li><strong>GDPR/CCPA fines</strong> from data exposure and S3 bucket misconfigurations</li>
-              <li><strong>SOC2 suspension risk</strong> due to 12 control gaps identified in audit</li>
-              <li><strong>PCI-DSS penalties</strong> from API breach exposing payment card data</li>
+              <li>Sum of the regulatory-penalty exposure recorded per risk in the financial exposure file.</li>
             </ul>
           </div>
 
           <div class="attribution-section">
-            <h4>📉 Downtime Cost — ${{ ebitda_data.downtime_cost_millions|default('7.2') }}M</h4>
+            <h4>📉 Downtime Cost — ${{ "%.1f"|format(ebitda_data.downtime_cost_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li><strong>Okta SSO outage</strong> @ $1.2M/day revenue loss (6-hour expected downtime)</li>
-              <li><strong>Customer churn</strong> from security incidents affecting platform availability</li>
-              <li><strong>API service degradation</strong> impacting customer integrations and ARR</li>
+              <li>Sum of the revenue-at-risk exposure recorded per risk in the financial exposure file.</li>
             </ul>
           </div>
 
           <div class="attribution-section">
-            <h4>🚨 Fraud Risk — ${{ ebitda_data.fraud_risk_millions|default('4.8') }}M</h4>
+            <h4>🚨 Fraud Risk — ${{ "%.1f"|format(ebitda_data.fraud_risk_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li><strong>Insider data exfiltration</strong> liability and customer trust erosion</li>
-              <li><strong>Reputational damage</strong> from public breach disclosure requirements</li>
-              <li><strong>Customer compensation</strong> for compromised PII and payment data</li>
+              <li>Sum of the reputational-impact exposure recorded per risk in the financial exposure file; the model labels this component fraud risk.</li>
             </ul>
           </div>
 
           <div class="attribution-section">
-            <h4>⚙️ OpEx Drag — ${{ ebitda_data.opex_drag_millions|default('5.3') }}M</h4>
+            <h4>⚙️ OpEx Drag — ${{ "%.1f"|format(ebitda_data.opex_drag_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li><strong>Emergency incident response</strong> for {{ ebitda_data.opex_drag_millions|default('21') }} critical/high incidents</li>
-              <li><strong>Forensics and containment</strong> costs for ongoing investigations</li>
-              <li><strong>Extended MTTR</strong> due to SOC staffing gaps and overnight coverage</li>
+              <li>Sum of the operational-cost exposure recorded per risk, plus a modeled per-incident response cost from the {{ incidents|default([])|length }} incidents in the log.</li>
             </ul>
           </div>
 
           <div class="attribution-section">
-            <h4>🔧 Remediation Investment — ${{ ebitda_data.remediation_investment_millions|default('3.4') }}M</h4>
+            <h4>🔧 Remediation Investment — ${{ "%.1f"|format(ebitda_data.remediation_investment_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
               {% if ebitda_data.remediation_breakdown %}
-              <li><strong>Control gaps:</strong> ${{ ebitda_data.remediation_breakdown.control_gaps_cost_millions }}M to close {{ (ebitda_data.remediation_breakdown.control_gaps_cost_millions / 0.2)|int }} gaps</li>
-              <li><strong>Vuln remediation:</strong> ${{ ebitda_data.remediation_breakdown.vuln_remediation_cost_millions }}M to patch critical CVEs</li>
-              <li><strong>Task backlog:</strong> ${{ ebitda_data.remediation_breakdown.task_completion_cost_millions }}M to complete overdue tasks</li>
+              <li><strong>Control gaps:</strong> ${{ "%.1f"|format(ebitda_data.remediation_breakdown.control_gaps_cost_millions) }}M for {{ control_gaps|default([])|length }} open control gaps.</li>
+              <li><strong>Vulnerability remediation:</strong> ${{ "%.1f"|format(ebitda_data.remediation_breakdown.vuln_remediation_cost_millions) }}M for open vulnerabilities by severity ({{ security_debt.critical_vulns_open|default(0) }} critical, {{ security_debt.high_vulns_open|default(0) }} high).</li>
+              <li><strong>Task backlog:</strong> ${{ "%.1f"|format(ebitda_data.remediation_breakdown.task_completion_cost_millions) }}M for {{ program_backlog.overdue_count|default(0) }} overdue tasks.</li>
               {% else %}
-              <li><strong>Control gaps:</strong> Close 7 control gaps and security debt</li>
-              <li><strong>Vulnerability patching:</strong> Emergency patch for 47 SLA-breached CVEs</li>
-              <li><strong>Program backlog:</strong> Complete 23 overdue security tasks</li>
+              <li>Costed from open control gaps, open vulnerabilities by severity and overdue tasks at fixed per-item rates written into the code.</li>
               {% endif %}
             </ul>
           </div>
 
           <div class="attribution-section">
-            <h4>⚠️ Residual Risk — ${{ ebitda_data.residual_risk_millions|default('9.6') }}M</h4>
+            <h4>⚠️ Residual Risk — ${{ "%.1f"|format(ebitda_data.residual_risk_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li><strong>Post-mitigation exposure:</strong> 30% of gross risk remains after remediation</li>
-              <li><strong>Zero-day exploits:</strong> APT campaigns and advanced persistent threats</li>
-              <li><strong>Supply chain risks:</strong> Third-party vendor vulnerabilities</li>
+              {% if ebitda_data.gross_cyber_exposure_millions %}
+              <li>{{ ((ebitda_data.residual_risk_millions|default(0) / ebitda_data.gross_cyber_exposure_millions) * 100)|round(0)|int }}% of gross exposure, the share the model assumes remains after remediation.</li>
+              {% else %}
+              <li>The share of gross exposure the model assumes remains after remediation.</li>
+              {% endif %}
             </ul>
           </div>
 
           <p class="ebitda-summary-footer">
-            <strong>Total EBITDA Impact:</strong> ${{ ebitda_data.total_impact_millions|default('27.0') }}M
-            • <strong>Risk-Adjusted EBITDA:</strong> ${{ ebitda_data.risk_adjusted_ebitda_millions|default('73.0') }}M
-            • <strong>Reduction:</strong> {{ ebitda_data.reduction_from_baseline_pct|default('27') }}% from baseline
+            <strong>Total EBITDA Impact:</strong> ${{ "%.1f"|format(ebitda_data.total_impact_millions|default(0)) }}M
+            • <strong>Risk-Adjusted EBITDA:</strong> ${{ "%.1f"|format(ebitda_data.risk_adjusted_ebitda_millions|default(0)) }}M
+            • <strong>Reduction:</strong> {{ ebitda_data.reduction_from_baseline_pct|default(0) }}% from baseline
           </p>
         </div>
 
