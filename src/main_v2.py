@@ -4289,6 +4289,217 @@ def markdown_to_html_basic(markdown_text: str) -> str:
     return '\n'.join(out)
 
 
+def _num(value, default=None):
+    """float() that tolerates the strings the CSV readers hand back."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _cx_computed_vars(dash: Dict[str, Any], risk_context: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Executive-summary and metric lines for the CX page, computed from the dashboard
+    context and the risk context. Nothing here is a constant: every value comes from
+    the risk register, the weekly CX metrics file, or the EBITDA model.
+    """
+    rc = risk_context or {}
+    risks = rc.get("risks", [])
+    critical = [r for r in risks if str(r.get("severity", "")).lower() == "critical"]
+    top = dash.get("top_risks", [])
+    out: Dict[str, Any] = {"critical_risks_count": len(critical)}
+
+    # Week-over-week deltas from the CX metrics file
+    trend = rc.get("cx_sentiment_trend", [])
+    if len(trend) >= 2:
+        cur, prev, base = trend[-1], trend[-2], trend[0]
+
+        def wow(key):
+            a, b = _num(cur.get(key)), _num(prev.get(key))
+            if a is None or not b:
+                return ""
+            return f"{(a - b) / b * 100:+.1f}% vs prior week"
+
+        out["sentiment_delta_wow"] = wow("avg_sentiment_score")
+        out["escalations_delta_wow"] = wow("escalations")
+        out["trust_delta_wow"] = wow("trust_index")
+        trust = _num(cur.get("trust_index"))
+        out["trust_index_current"] = int(trust) if trust is not None and trust == int(trust) else trust
+        out["sentiment_comment"] = f"Week of {cur.get('week_start')}; baseline week scored {base.get('avg_sentiment_score')}."
+        out["escalations_comment"] = f"{cur.get('complaints')} complaints logged in the same week."
+        out["trust_comment"] = f"Baseline week scored {base.get('trust_index')}."
+
+    # Heat-map insights from the computed cell exposures
+    heat = dash.get("risk_heatmap", {}) or {}
+    cells = []
+    for key, val in heat.items():
+        amt = _num(str(val).replace("$", "").replace("M", ""), 0.0)
+        cells.append((amt, key))
+    names = {"low": "Low", "med": "Medium", "high": "High", "crit": "Critical"}
+    if cells:
+        amt, key = max(cells)
+        impact, likelihood = key.split("_", 1)
+        out["heatmap_insight_1"] = (
+            f"Highest exposure cell: {names.get(impact, impact)} impact / "
+            f"{names.get(likelihood, likelihood)} likelihood (${amt:.1f}M)."
+        )
+    if dash.get("high_crit_share"):
+        out["heatmap_insight_2"] = f"{dash['high_crit_share']} of mapped exposure sits in the High and Critical impact rows."
+    out["heatmap_insight_3"] = f"{len(risks)} risks mapped; {len(critical)} rated Critical."
+
+    # Top-3 share and executive summary lines
+    top3_share = sum(_num(r.get("exposure_share"), 0.0) for r in top[:3])
+    out["top3_share_pct"] = round(top3_share, 1)
+    cur_idx, base_idx, drop = dash.get("sentiment_index_current"), dash.get("sentiment_index_baseline"), dash.get("sentiment_drop_pct")
+    total = dash.get("total_exposure_millions")
+    if cur_idx is not None and base_idx is not None:
+        out["exec_situation"] = (
+            f"{len(risks)} risks on the register, {len(critical)} rated Critical; sentiment index "
+            f"{int(cur_idx)} against a baseline of {int(base_idx)} ({drop}%); "
+            f"{dash.get('escalations_current')} escalations in the latest week."
+        )
+    if total is not None and top:
+        out["exec_why_matters"] = (
+            f"${total:.1f}M of mapped exposure; the largest single risk is {top[0].get('id')} "
+            f"{top[0].get('title')} at ${_num(top[0].get('exposure_millions'), 0.0):.1f}M."
+        )
+    blockers = dash.get("stakeholders_blockers", []) or []
+    out["exec_now"] = (
+        f"Sentiment {dash.get('sentiment_delta_text', '')}; escalations {dash.get('escalations_delta_text', '')}; "
+        f"{len(blockers)} high-influence stakeholder{'s' if len(blockers) != 1 else ''} resistant."
+    )
+    phases = dash.get("timeline_phases", []) or []
+    if phases and phases[0].get("actions"):
+        out["exec_next_7"] = "; ".join(phases[0]["actions"])
+    top5 = []
+    for r in top[:3]:
+        top5.append(
+            f"{r.get('id')} {r.get('title')}: ${_num(r.get('exposure_millions'), 0.0):.1f}M "
+            f"({r.get('exposure_share')}% of mapped exposure), {r.get('severity')}, {r.get('status')}."
+        )
+    if cur_idx is not None and base_idx is not None:
+        top5.append(f"Sentiment index {int(cur_idx)} against a baseline of {int(base_idx)} ({drop}%).")
+    if dash.get("escalations_current") is not None:
+        top5.append(f"{dash['escalations_current']} escalations in the latest week ({dash.get('escalations_delta_text', '')}).")
+    out["exec_top5"] = top5[:5]
+    out["cx_status_css"] = {"critical": "critical", "elevated": "warning", "watch": "warning"}.get(
+        str(dash.get("cx_status_label", "")).lower(), "warning"
+    )
+    return out
+
+
+def _cyber_computed_vars(ctx: Dict[str, Any], output_dir: str) -> Dict[str, Any]:
+    """
+    Executive-summary lines, posture tiles, domain exposure and chart paths for the
+    cyber page, computed from the context. No constants; anything the context cannot
+    supply is left unset so the template renders nothing for it.
+    """
+    out: Dict[str, Any] = {}
+    sd = ctx.get("security_debt", {}) or {}
+    ik = (ctx.get("computed_kpis", {}) or {}).get("incident_kpis", {}) or {}
+    pg = (ctx.get("computed_kpis", {}) or {}).get("program_governance_kpis", {}) or {}
+    vc = ctx.get("vuln_chips", {}) or {}
+    pb = ctx.get("program_backlog", {}) or {}
+    risks = ctx.get("risks", []) or []
+    top = ctx.get("top_risks", []) or []
+    quads = ctx.get("stakeholder_quadrants", {}) or {}
+    detailed = ctx.get("cyber_ebitda_detailed", {}) or {}
+
+    score, level = sd.get("total_score"), sd.get("level", "")
+    crit, high = sd.get("critical_vulns_open", 0), sd.get("high_vulns_open", 0)
+    sla, gaps, overdue = sd.get("sla_breaches", 0), sd.get("control_gaps", 0), sd.get("overdue_tasks", 0)
+
+    out["security_debt_score"] = score
+    out["security_debt_level"] = level
+    out["security_posture_level"] = {"low": "success", "moderate": "warning", "high": "critical", "critical": "critical"}.get(str(level).lower(), "warning")
+    out["security_posture_label"] = f"{level} (security debt {score})" if level else ""
+    out["security_posture_summary"] = (
+        f"{crit} critical and {high} high vulnerabilities open, {sla} past SLA; "
+        f"{gaps} control gaps; {overdue} overdue remediation tasks."
+    )
+    out["security_posture_subtitle"] = "Derived from the computed security debt score"
+
+    n_crit = len([r for r in risks if str(r.get("severity", "")).lower() == "critical"])
+    n_high = len([r for r in risks if str(r.get("severity", "")).lower() == "high"])
+    n_overdue_risks = len([r for r in risks if str(r.get("status", "")).lower() == "overdue"])
+    open_vulns = len([v for v in ctx.get("vulnerabilities", []) if str(v.get("status", "")).lower() != "closed"])
+    total_inc, open_inc, mttr = ik.get("total_incidents", 0), ik.get("open_count", 0), ik.get("mttr_hours")
+    out["exec_situation"] = (
+        f"{len(risks)} risks on the register ({n_crit} Critical, {n_high} High, {n_overdue_risks} overdue); "
+        f"{open_vulns} open vulnerabilities; {total_inc} incidents logged, {open_inc} open."
+    )
+    out["exec_now"] = f"{sla} SLA-breached CVEs, {gaps} control gaps, {overdue} overdue remediation tasks, security debt at {score} ({level})."
+    recs = [r.get("action") for r in detailed.get("recommendations_7day", []) if r.get("action")]
+    if recs:
+        out["exec_next_30"] = "; ".join(recs) + "."
+
+    top5 = []
+    for r in top[:2]:
+        top5.append(
+            f"{r.get('id')} {r.get('title')}: ${_num(r.get('exposure_millions'), 0.0):.1f}M exposure, "
+            f"{r.get('severity')}, {r.get('status')}."
+        )
+    top5.append(f"{crit} critical and {high} high vulnerabilities open; {sla} past SLA.")
+    if total_inc:
+        sev = ik.get("by_severity", {}) or {}
+        sev_txt = ", ".join(f"{k} {v}" for k, v in sev.items())
+        top5.append(f"{total_inc} incidents logged ({sev_txt}); mean time to resolve {mttr}h; {open_inc} open.")
+    mttp = (pg.get("mttp_trend", {}) or {}).get("values") or []
+    if len(mttp) >= 2:
+        top5.append(f"Mean time to patch in the weekly metrics file: {mttp[0]} → {mttp[-1]} days over the last {len(mttp)} weeks.")
+    else:
+        top5.append(
+            f"{len(quads.get('high_influence_resistant', []))} high-influence stakeholders resistant, "
+            f"{len(quads.get('high_influence_supportive', []))} supportive."
+        )
+    out["exec_top5"] = top5[:5]
+
+    out["critical_vulns_open"] = crit
+    exploited = [v for v in ctx.get("vulnerabilities", []) if str(v.get("exploit_in_wild", "")).strip().lower() in ("yes", "true", "1")]
+    out["critical_vulns_subtitle"] = f"{len(exploited)} with a known exploit in the wild" if exploited else f"{high} high open"
+    out["sla_breaches"] = sla
+    out["sla_breach_subtitle"] = "critical and high findings past SLA"
+    if top:
+        out["top_exposure_label"] = f"{top[0].get('id')} {top[0].get('title')}"
+        out["top_exposure_comment"] = f"${_num(top[0].get('exposure_millions'), 0.0):.1f}M exposure, {top[0].get('domain')}"
+
+    # Exposure by domain, from the risk register merged with the financials file
+    by_domain: Dict[str, float] = {}
+    for r in risks:
+        by_domain[r.get("domain") or "Unassigned"] = by_domain.get(r.get("domain") or "Unassigned", 0.0) + _num(r.get("exposure_millions"), 0.0)
+    total_dom = sum(by_domain.values())
+    out["domain_exposure"] = [
+        {"domain": d, "exposure": round(v, 1), "pct": round(v / total_dom * 100) if total_dom else 0}
+        for d, v in sorted(by_domain.items(), key=lambda kv: kv[1], reverse=True)
+    ]
+    out["domain_exposure_total"] = round(total_dom, 1)
+
+    # Control maturity only when the sample carries scores
+    scores = [_num(c.get("maturity_score")) for c in ctx.get("controls", [])]
+    scores = [x for x in scores if x is not None]
+    if scores and max(scores) > 0:
+        out["control_maturity"] = {
+            "mature": len([x for x in scores if x >= 85]),
+            "developing": len([x for x in scores if 60 <= x < 85]),
+            "baseline": len([x for x in scores if 40 <= x < 60]),
+            "immature": len([x for x in scores if x < 40]),
+            "avg": round(sum(scores) / len(scores), 1),
+            "gaps": len(ctx.get("control_gaps", []) or []),
+        }
+    else:
+        out["control_maturity"] = None
+
+    # Chart paths relative to the HTML file, under the names the template uses
+    cp = {k: os.path.relpath(v, output_dir) for k, v in (ctx.get("chart_paths", {}) or {}).items()}
+    out["chart_paths"] = cp
+    out["cyber_incident_trend"] = cp.get("incident_trend")
+    out["cyber_vuln_severity"] = cp.get("vulnerability_severity")
+    out["mttr_chart"] = cp.get("mttr_by_severity")
+    out["domain_exposure_chart"] = cp.get("domain_risk_exposure")
+    out["incident_funnel_chart"] = cp.get("incident_funnel")
+    return out
+
+
 def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None, risk_context: Optional[Dict[str, Any]] = None, ebitda_chart_path: Optional[str] = None, cyber_context: Optional[Dict[str, Any]] = None) -> str:
     """Write summary to HTML file using template."""
     # Get output config from scenario or default
@@ -4374,11 +4585,14 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
             if ebitda_chart_path:
                 template_vars['ebitda_chart_path'] = os.path.basename(ebitda_chart_path)
 
+        template_vars.update(_cx_computed_vars(dashboard_ctx, risk_context))
+
     elif scenario == 'sentient_cyber_pmo':
         # Inject cyber_context data if provided
         if cyber_context:
             # Merge all cyber context data into template vars
             template_vars.update(cyber_context)
+            template_vars.update(_cyber_computed_vars(cyber_context, output_dir))
             detailed = cyber_context.get("cyber_ebitda_detailed") or {}
             if detailed.get("total_impact_millions") is not None:
                 template_vars['exec_why_matters'] = (

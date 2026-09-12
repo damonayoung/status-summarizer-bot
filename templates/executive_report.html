@@ -3520,12 +3520,10 @@
     <section class="kpi-strip">
       <div class="kpi-card">
         <div class="kpi-label">CX Sentiment Index</div>
-        <div class="kpi-value">{{ sentiment_index_current|default('61') }}</div>
+        <div class="kpi-value">{{ sentiment_index_current }}</div>
         <div class="kpi-caption">
           {% if sentiment_drop_pct and sentiment_index_baseline %}
             ↓ {{ sentiment_drop_pct }}% from baseline {{ sentiment_index_baseline|int }} (critical)
-          {% else %}
-            {{cx_index_trend|default('↓ -25% from baseline (critical)')}}
           {% endif %}
         </div>
       </div>
@@ -3534,15 +3532,13 @@
         <div class="kpi-value">
           {% if total_exposure_millions %}
             ${{ "%.1f"|format(total_exposure_millions) }}M
-          {% else %}
-            {{total_exposure|default('$8.9M')}}
           {% endif %}
         </div>
         <div class="kpi-caption">Revenue + regulatory at risk</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Critical Risks</div>
-        <div class="kpi-value">{{critical_risks_count|default('2')}}</div>
+        <div class="kpi-value">{{ critical_risks_count }}</div>
         <div class="kpi-caption">High severity, urgent mitigation required</div>
       </div>
     </section>
@@ -3597,11 +3593,8 @@
           <img src="{{ ebitda_chart_path }}" alt="EBITDA Waterfall Chart" class="ebitda-chart">
           <p class="ebitda-caption">
             {% if ebitda.baseline_ebitda and ebitda.final_ebitda %}
-              Despite EBITDA drag from revenue leakage, compliance exposure, and opex inefficiencies,
-              stabilization of CX and automation gains generate a net uplift of
-              ${{ ((ebitda.final_ebitda - ebitda.baseline_ebitda)) | round(1) }}M.
-            {% else %}
-              EBITDA waterfall shows the net financial impact of CX risks and AI stabilization efforts.
+              Net modeled change from baseline: ${{ ((ebitda.final_ebitda - ebitda.baseline_ebitda)) | round(1) }}M,
+              after revenue leakage, compliance penalties and opex inefficiency are offset by automation gains.
             {% endif %}
           </p>
         </div>
@@ -3609,9 +3602,9 @@
           <h3>EBITDA View</h3>
           <ul>
             <li><strong>Baseline EBITDA:</strong> ${{ ebitda.baseline_ebitda|default('0.0') }}M</li>
-            <li><strong>Revenue Leakage:</strong> -${{ ebitda.revenue_leakage|default('0.0') }}M (R2, R3 – latency & misrouting)</li>
-            <li><strong>Compliance Penalties:</strong> -${{ ebitda.compliance_penalties|default('0.0') }}M (R1 – GDPR/CCPA exposure)</li>
-            <li><strong>OpEx Inefficiency:</strong> -${{ ebitda.opex_inefficiency|default('0.0') }}M (R4 – manual workarounds and rework)</li>
+            <li><strong>Revenue Leakage:</strong> -${{ ebitda.revenue_leakage|default('0.0') }}M (derived from the sentiment decline)</li>
+            <li><strong>Compliance Penalties:</strong> -${{ ebitda.compliance_penalties|default('0.0') }}M (30% of R1's recorded exposure)</li>
+            <li><strong>OpEx Inefficiency:</strong> -${{ ebitda.opex_inefficiency|default('0.0') }}M (20% of the R2–R4 recorded exposure)</li>
             <li><strong>Automation Gains:</strong> +${{ ebitda.automation_gains|default('0.0') }}M</li>
             <li><strong>Final EBITDA:</strong> ${{ ebitda.final_ebitda|default('0.0') }}M</li>
           </ul>
@@ -3620,37 +3613,34 @@
     </section>
     {% endif %}
 
-    <!-- CX Status Banner -->
+    <!-- CX Status Banner (computed) -->
     <section class="cx-status-banner">
-      <div class="cx-status-pill cx-status-critical">
+      <div class="cx-status-pill cx-status-{{ cx_status_css }}">
         <span class="cx-status-dot"></span>
-        <span class="cx-status-label">Status: Elevated (2 critical risks)</span>
+        <span class="cx-status-label">Status: {{ cx_status_label }} ({{ critical_risks_count }} critical risk{{ 's' if critical_risks_count != 1 else '' }})</span>
       </div>
-      <p class="cx-status-text">
-        Immediate action required on 2 critical risks impacting customer experience and regulatory exposure.
-      </p>
+      <p class="cx-status-text">{{ cx_status_subtitle }}</p>
     </section>
 
-    <!-- Executive Summary -->
+    <!-- Executive Summary (every line computed from the context) -->
     <section class="exec-summary">
       <h2 class="section-title">Executive Summary</h2>
       <div class="exec-summary-grid">
         <div class="exec-summary-main">
-          <p><strong>Situation:</strong> CX health elevated—two critical risks drive regulatory and customer experience exposure.</p>
-          <p><strong>Why it matters:</strong> Over $8.0M in potential impact across revenue, churn, and compliance.</p>
-          <p><strong>Now:</strong> Sentiment down, escalations up, and compliance is blocking key mitigation.</p>
-          <p><strong>Next 7 days:</strong> Stabilize latency, reduce hallucinations, unblock compliance sign-off.</p>
+          {% if exec_situation %}<p><strong>Situation:</strong> {{ exec_situation }}</p>{% endif %}
+          {% if exec_why_matters %}<p><strong>Why it matters:</strong> {{ exec_why_matters }}</p>{% endif %}
+          {% if exec_now %}<p><strong>Now:</strong> {{ exec_now }}</p>{% endif %}
+          {% if exec_next_7 %}<p><strong>Next 7 days:</strong> {{ exec_next_7 }}</p>{% endif %}
         </div>
+        {% if exec_top5 %}
         <div class="exec-summary-top5">
-          <h3 class="exec-top5-heading">Top 5 Things You Must Know</h3>
+          <h3 class="exec-top5-heading">Top {{ exec_top5|length }} Things You Must Know</h3>
           <ol class="exec-top5-list">
-            <li>Two critical risks drive majority of financial and CX exposure.</li>
-            <li>Sentiment falling for weeks—escalations trending up.</li>
-            <li>Regulatory non-compliance is largest single financial risk.</li>
-            <li>High-influence stakeholder blocking key mitigations.</li>
-            <li>Next 7 days decisive for stabilizing CX and reducing exposure.</li>
+            {% for line in exec_top5 %}<li>{{ line }}</li>
+            {% endfor %}
           </ol>
         </div>
+        {% endif %}
       </div>
     </section>
 
@@ -3660,40 +3650,40 @@
         <div class="kpi-card kpi-critical">
           <div class="kpi-label">Overall CX Status</div>
           <div class="kpi-value">
-            {{ cx_status_label|default('Elevated') }}
+            {{ cx_status_label }}
           </div>
           <div class="kpi-sub">
-            {{ cx_status_subtitle|default('2 critical risks require immediate action') }}
+            {{ cx_status_subtitle }}
           </div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-label">Sentiment Index</div>
           <div class="kpi-value">
-            {{ sentiment_index_current|default('61') }}
+            {{ sentiment_index_current }}
           </div>
           <div class="kpi-sub">
-            {{ sentiment_delta_text|default('▼ 19% vs baseline 75') }}
+            {{ sentiment_delta_text }}
           </div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-label">Weekly Escalations</div>
           <div class="kpi-value">
-            {{ escalations_current|default('11') }}
+            {{ escalations_current }}
           </div>
           <div class="kpi-sub">
-            {{ escalations_delta_text|default('+22.2% week-over-week') }}
+            {{ escalations_delta_text }}
           </div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-label">Top Exposure</div>
           <div class="kpi-value">
-            {{ top_exposure_label|default('GDPR/CCPA non-compliance') }}
+            {{ top_exposure_label }}
           </div>
           <div class="kpi-sub">
-            {{ top_exposure_comment|default('Regulatory + reputational risk') }}
+            {{ top_exposure_comment }}
           </div>
         </div>
       </div>
@@ -3767,21 +3757,21 @@
                 <span class="dot dot-critical"></span>
                 High &amp; Critical impact buckets
                 <span class="right">
-                  {{ high_crit_share|default('~70%') }}
+                  {{ high_crit_share }}
                 </span>
               </li>
               <li>
                 <span class="dot dot-medium"></span>
                 Medium impact buckets
                 <span class="right">
-                  {{ med_share|default('~20%') }}
+                  {{ med_share }}
                 </span>
               </li>
               <li>
                 <span class="dot dot-low"></span>
                 Low impact buckets
                 <span class="right">
-                  {{ low_share|default('~10%') }}
+                  {{ low_share }}
                 </span>
               </li>
             </ul>
@@ -3789,13 +3779,13 @@
 
           <div class="insight-chip-row">
             <div class="insight-chip">
-              {{ heatmap_insight_1|default('Highest exposure sits in High impact / High likelihood.') }}
+              {{ heatmap_insight_1 }}
             </div>
             <div class="insight-chip">
-              {{ heatmap_insight_2|default('Most risks by count are Medium impact / Medium likelihood.') }}
+              {{ heatmap_insight_2 }}
             </div>
             <div class="insight-chip">
-              {{ heatmap_insight_3|default('Majority of exposure is concentrated in High & Critical buckets.') }}
+              {{ heatmap_insight_3 }}
             </div>
           </div>
         </aside>
@@ -3828,39 +3818,39 @@
           <div class="metric-tile">
             <div class="metric-label">Current Sentiment</div>
             <div class="metric-main">
-              <span class="metric-value">{{ sentiment_index_current|default('61') }}</span>
+              <span class="metric-value">{{ sentiment_index_current }}</span>
               <span class="metric-delta metric-down">
-                {{ sentiment_delta_wow|default('-4.7% WoW') }}
+                {{ sentiment_delta_wow }}
               </span>
             </div>
             <div class="metric-caption">
-              {{ sentiment_comment|default('Below baseline and trending downward for 3 consecutive periods.') }}
+              {{ sentiment_comment }}
             </div>
           </div>
 
           <div class="metric-tile">
             <div class="metric-label">Escalations</div>
             <div class="metric-main">
-              <span class="metric-value">{{ escalations_current|default('11') }}</span>
+              <span class="metric-value">{{ escalations_current }}</span>
               <span class="metric-delta metric-up">
-                {{ escalations_delta_wow|default('+22.2% WoW') }}
+                {{ escalations_delta_wow }}
               </span>
             </div>
             <div class="metric-caption">
-              {{ escalations_comment|default('Spike driven by bot misrouting and inconsistent responses.') }}
+              {{ escalations_comment }}
             </div>
           </div>
 
           <div class="metric-tile">
             <div class="metric-label">Trust Index</div>
             <div class="metric-main">
-              <span class="metric-value">{{ trust_index_current|default('68') }}</span>
+              <span class="metric-value">{{ trust_index_current }}</span>
               <span class="metric-delta metric-down">
-                {{ trust_delta_wow|default('-4.2% WoW') }}
+                {{ trust_delta_wow }}
               </span>
             </div>
             <div class="metric-caption">
-              {{ trust_comment|default('Customers report slower, less predictable experiences vs live agents.') }}
+              {{ trust_comment }}
             </div>
           </div>
         </div>
@@ -3918,13 +3908,13 @@
               </div>
               <div>
                 <dt>Status</dt>
-                <dd>{{ risk.status|default('At Risk') }}</dd>
+                <dd>{{ risk.status }}</dd>
               </div>
             </dl>
 
             <div class="risk-plan">
               <div class="risk-plan-label">Mitigation Focus</div>
-              <p>{{ risk.plan_summary|default('Stabilize CX touchpoints, tighten guardrails, and finalize compliance sign-off.') }}</p>
+              <p>{{ risk.plan_summary }}</p>
             </div>
           </div>
         </article>
@@ -4011,12 +4001,12 @@
           <div class="timeline-marker"></div>
           <div class="timeline-content">
             <div class="timeline-label">
-              {{ phase.label|default('Days 1–2') }}
+              {{ phase.label }}
             </div>
             <div class="timeline-status">
               <span class="badge
                 {% if phase.status == 'At Risk' %}badge-danger{% elif phase.status == 'In Progress' %}badge-warning{% else %}badge-success{% endif %}">
-                {{ phase.status|default('Planned') }}
+                {{ phase.status }}
               </span>
             </div>
             <ul class="timeline-body">
@@ -4041,31 +4031,31 @@
         <div class="ai-insights-main">
           <h3>Key Findings</h3>
           <ul class="ai-insights-list">
-            <li><strong>Sentiment deterioration:</strong> CX sentiment declined {{ sentiment_drop_pct|default(-25.6) }}% from baseline, driven by automation quality issues and response inconsistencies.</li>
-            <li><strong>Escalation surge:</strong> Support escalations increased significantly, correlating with bot misrouting and reduced trust in AI-assisted channels.</li>
-            <li><strong>Compliance exposure:</strong> Regulatory risks account for the largest share of total exposure, requiring immediate mitigation focus.</li>
-            <li><strong>Financial impact:</strong> Combined CX risks represent ${{ total_exposure_millions|default('10.0') }}M in potential revenue and penalty exposure.</li>
-            <li><strong>Stabilization opportunity:</strong> EBITDA modeling shows {{ ebitda.automation_gains|default('2.5') }}M potential uplift from automation improvements offsetting current drag.</li>
+            <li><strong>Sentiment:</strong> index {{ sentiment_index_current|int }} against a baseline of {{ sentiment_index_baseline|int }} ({{ sentiment_drop_pct }}%).</li>
+            <li><strong>Escalations:</strong> {{ escalations_current }} in the latest week ({{ escalations_delta_text }}).</li>
+            {% if top_risks %}<li><strong>Largest exposure:</strong> {{ top_risks[0].id }} {{ top_risks[0].title }} at ${{ top_risks[0].exposure_millions }}M ({{ top_risks[0].exposure_share }}% of mapped exposure).</li>{% endif %}
+            <li><strong>Financial impact:</strong> Combined CX risks represent ${{ total_exposure_millions }}M in potential revenue and penalty exposure.</li>
+            <li><strong>Automation gains:</strong> the EBITDA model credits +${{ ebitda.automation_gains }}M of automation gains against the modeled drags.</li>
           </ul>
         </div>
 
         <div class="ai-insights-side">
           <div class="ai-metric-pill metric-critical">
             <div class="metric-label">CX Sentiment</div>
-            <div class="metric-value">{{ sentiment_index_current|default('61') }}</div>
-            <div class="metric-caption">↓ {{ sentiment_drop_pct|default(-25.6) }}% from baseline</div>
+            <div class="metric-value">{{ sentiment_index_current }}</div>
+            <div class="metric-caption">↓ {{ sentiment_drop_pct }}% from baseline</div>
           </div>
 
           <div class="ai-metric-pill metric-warning">
             <div class="metric-label">Critical Risks</div>
-            <div class="metric-value">{{ critical_risks_count|default('2') }}</div>
-            <div class="metric-caption">High impact & likelihood</div>
+            <div class="metric-value">{{ critical_risks_count }}</div>
+            <div class="metric-caption">rated Critical in the register</div>
           </div>
 
           <div class="ai-metric-pill metric-info">
             <div class="metric-label">Total Exposure</div>
-            <div class="metric-value">${{ total_exposure_millions|default('10.0') }}M</div>
-            <div class="metric-caption">Revenue + regulatory risk</div>
+            <div class="metric-value">${{ total_exposure_millions }}M</div>
+            <div class="metric-caption">mapped exposure</div>
           </div>
         </div>
       </div>
@@ -4086,17 +4076,15 @@
             CX Trend Summary
             <span class="note-pill note-type-trend">Trend</span>
           </h3>
-          <p><strong>Trend: Sentiment declining for weeks, escalations rising, exposure concentrated in critical buckets.</strong></p>
+          <p><strong>Trend: sentiment {{ sentiment_delta_text }}; escalations {{ escalations_delta_text }}.</strong></p>
           <ul>
             {% if sentiment_index_baseline and sentiment_index_current and sentiment_drop_pct %}
             <li><strong>Sentiment slide:</strong> Down from {{ sentiment_index_baseline|int }} to {{ sentiment_index_current|int }} ({{ sentiment_drop_pct }}%).</li>
-            {% else %}
-            <li><strong>Sentiment slide:</strong> Progressive decline, correlating with escalation volume.</li>
             {% endif %}
             {% if escalations_current %}
-            <li><strong>Escalation spike:</strong> Reached {{ escalations_current }} in recent period, driven by automation quality issues.</li>
+            <li><strong>Escalation spike:</strong> Reached {{ escalations_current }} in the latest week.</li>
             {% endif %}
-            <li><strong>Risk concentration:</strong> Exposure concentrated in high/critical impact buckets.</li>
+            <li><strong>Risk concentration:</strong> {{ high_crit_share }} of mapped exposure sits in the High and Critical impact rows.</li>
           </ul>
         </div>
 
@@ -4105,15 +4093,13 @@
             Risk & Exposure Summary
             <span class="note-pill note-type-risk">Risk</span>
           </h3>
-          <p><strong>Exposure: $10M total, with majority sitting in top 3 critical CX risks (compliance, latency, misrouting).</strong></p>
+          <p><strong>Exposure: ${{ "%.1f"|format(total_exposure_millions) }}M mapped; the top 3 risks carry {{ top3_share_pct }}%.</strong></p>
           <ul>
             {% if total_exposure_millions and high_crit_share %}
             <li><strong>Total mapped:</strong> ${{ "%.1f"|format(total_exposure_millions) }}M, with {{ high_crit_share }} in High/Critical buckets.</li>
-            {% else %}
-            <li><strong>Total mapped:</strong> Concentrated in high-severity, high-likelihood quadrants.</li>
             {% endif %}
-            <li><strong>Top 3 drivers:</strong> Compliance, latency, and misrouting account for majority of exposure.</li>
-            <li><strong>Compliance dominant:</strong> Largest single risk category by financial impact.</li>
+            <li><strong>Top 3 drivers:</strong> {% for r in top_risks[:3] %}{{ r.id }} {{ r.title }} ({{ r.exposure_share }}%){% if not loop.last %}; {% endif %}{% endfor %}</li>
+              {% if top_risks %}<li><strong>Largest single risk:</strong> {{ top_risks[0].id }} {{ top_risks[0].title }} at ${{ top_risks[0].exposure_millions }}M.</li>{% endif %}
           </ul>
         </div>
 
@@ -4122,12 +4108,11 @@
             Assumptions & Data Caveats
             <span class="note-pill note-type-caveat">Assumptions</span>
           </h3>
-          <p><strong>Assumptions: Directional exposure estimates, composite sentiment index, Day 2 risk register baseline.</strong></p>
+          <p><strong>Assumptions: directional exposure estimates from the risk register; sentiment from the weekly CX metrics file.</strong></p>
           <ul>
             <li><strong>Financial estimates:</strong> Scenario-based, directional—not audit-ready financials.</li>
-            <li><strong>Sentiment methodology:</strong> Composite of CSAT, NPS proxy, and response quality metrics.</li>
-            <li><strong>Risk classifications:</strong> Based on ImpactLevel × LikelihoodLevel from Day 2 register.</li>
-            <li><strong>Timeline assumptions:</strong> No major scope changes or external blockers anticipated.</li>
+            <li><strong>Sentiment index:</strong> the avg_sentiment_score column of the weekly CX metrics file; baseline is the first week in the file.</li>
+            <li><strong>Risk classifications:</strong> ImpactLevel × LikelihoodLevel as recorded in the risk register.</li>
           </ul>
         </div>
       </div>
@@ -4157,83 +4142,15 @@
       </div>
       {% endfor %}
     </section>
-    {% else %}
-    <!-- Fallback: Static KPI strip if cyber_kpis not available -->
-    <section class="cyber-kpi-strip">
-      <div class="cyber-kpi-card {% if security_debt_score|int > 15 %}warning{% elif security_debt_score|int > 25 %}critical{% else %}success{% endif %}">
-        <div class="kpi-icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M12 15.75h.007v.008H12v-.008z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="kpi-label">Security Debt Score</div>
-        <div class="kpi-value">{{ security_debt_score|default('18') }}</div>
-        <div class="kpi-caption">
-          {{ security_debt_level|default('Moderate') }} –
-          {{ critical_vulns_open|default('47') }} critical vulns,
-          {{ sla_breaches|default('7') }} SLA breaches
-        </div>
-      </div>
-      <div class="cyber-kpi-card {% if (cyber_ebitda_detailed.total_impact_millions|default(total_ebitda_impact_millions|default(0))|float) > 25 %}critical{% elif (cyber_ebitda_detailed.total_impact_millions|default(total_ebitda_impact_millions|default(0))|float) > 15 %}warning{% else %}success{% endif %}">
-        <div class="kpi-icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="kpi-label">Total EBITDA Impact</div>
-        <div class="kpi-value">
-          {% if cyber_ebitda_detailed and cyber_ebitda_detailed.total_impact_millions %}
-            ${{ "%.1f"|format(cyber_ebitda_detailed.total_impact_millions) }}M
-          {% elif total_ebitda_impact_millions %}
-            ${{ "%.1f"|format(total_ebitda_impact_millions) }}M
-          {% else %}
-            $27.7M
-          {% endif %}
-        </div>
-        <div class="kpi-caption">Regulatory + downtime + fraud + OpEx + remediation</div>
-      </div>
-      <div class="cyber-kpi-card {% if control_maturity_avg|int < 65 %}critical{% elif control_maturity_avg|int < 75 %}warning{% else %}success{% endif %}">
-        <div class="kpi-icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="kpi-label">Control Maturity</div>
-        <div class="kpi-value">{{ control_maturity_avg|default('66') }}%</div>
-        <div class="kpi-caption">
-          {{ control_gaps_count|default('8') }} gaps –
-          {{ controls_mature|default('4') }} mature,
-          {{ controls_developing|default('7') }} developing
-        </div>
-      </div>
-      <div class="cyber-kpi-card {% if (vuln_chips.critical|default(0) + vuln_chips.high|default(0)) > 20 %}critical{% elif (vuln_chips.critical|default(0) + vuln_chips.high|default(0)) > 10 %}warning{% else %}success{% endif %}">
-        <div class="kpi-icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="kpi-label">Critical Vulnerabilities</div>
-        <div class="kpi-value">{{ vuln_chips.critical|default('47') }}</div>
-        <div class="kpi-caption">
-          {{ vuln_chips.high|default('38') }} high severity,
-          {{ vuln_chips.sla_breach_count|default('7') }} SLA breaches
-        </div>
-      </div>
-    </section>
     {% endif %}
 
     <!-- Core Overview Charts (High-Impact Visual Data) -->
-    {% if cyber_incident_trend or cyber_vuln_severity or cyber_controls_coverage %}
+    {% if cyber_incident_trend or cyber_vuln_severity %}
     <section class="chart-strip">
       <h2 class="section-title">Cyber Program Overview</h2>
       {% if computed_kpis and computed_kpis.incident_kpis %}
-      <div class="section-headline {% if computed_kpis.incident_kpis.mttr_hours|default(0) > 48 %}critical{% elif computed_kpis.incident_kpis.mttr_hours|default(0) > 24 %}warning{% else %}success{% endif %}">
-        Incident response backlog rising: <strong>{{ computed_kpis.incident_kpis.critical_count|default(computed_kpis.incident_kpis.open_incidents|default('8')) }} open incidents</strong>, MTTR at <strong>{{ computed_kpis.incident_kpis.mttr_hours|default('52.3') }}h</strong> ({{ ((computed_kpis.incident_kpis.mttr_hours|default(52.3) - 24) / 24 * 100)|round(0)|int if computed_kpis.incident_kpis.mttr_hours else '+118' }}% above 24h target), with <strong>{{ control_gaps_count|default('8') }} control gaps</strong> driving repeat patterns
-      </div>
-      {% else %}
-      <div class="section-headline warning">
-        Incident response backlog rising: <strong>8 open incidents</strong>, MTTR at <strong>52.3h</strong> (+118% above 24h target), with <strong>8 control gaps</strong> driving repeat patterns
+      <div class="section-headline {% if computed_kpis.incident_kpis.mttr_hours|default(0) > 24 %}warning{% else %}success{% endif %}">
+        <strong>{{ computed_kpis.incident_kpis.total_incidents }} incidents</strong> logged, <strong>{{ computed_kpis.incident_kpis.open_count }}</strong> open; mean time to resolve <strong>{{ computed_kpis.incident_kpis.mttr_hours }}h</strong>
       </div>
       {% endif %}
 
@@ -4243,19 +4160,21 @@
         <div class="chart-panel chart-panel-visual-first">
           <div class="chart-panel-header">
             <h3 class="chart-panel-title">Threat & Incident Trends</h3>
-            <span class="chart-panel-tag">8-WEEK DETECTION vs. RESOLUTION</span>
+            <span class="chart-panel-tag">INCIDENT LOG</span>
           </div>
           <!-- VISUAL FIRST: Chart before narrative -->
           <img src="{{ cyber_incident_trend }}" alt="Incident Trend Over Time" class="chart-panel-image-large" />
           <!-- NARRATIVE: Direct chart interpretation -->
           <div class="chart-panel-insights chart-visual-driven">
-            <p class="chart-callout"><strong>The incident trend chart shows</strong> phishing campaigns targeting developers as the primary attack vector, with detection outpacing resolution in the last 4 weeks.</p>
-            <ul>
-              <li><strong>The chart reveals:</strong> 3 phishing incidents targeting developer workstations and email gateways</li>
-              <li><strong>Forensic detail:</strong> Recent incident resulted in API keys exfiltrated from developer systems</li>
-              <li><strong>MITRE ATT&CK:</strong> T1566 (Phishing) → T1078 (Valid Accounts) → T1552 (Credential Access)</li>
-            </ul>
-            <p class="chart-action"><strong>Action:</strong> Deploy MFA for all developer accounts and implement API key rotation within 7 days to prevent credential reuse.</p>
+                      <p class="chart-callout"><strong>The incident trend chart shows</strong> the {{ computed_kpis.incident_kpis.total_incidents }} incidents in the log over time.</p>
+          <ul>
+            {% for sev, n in computed_kpis.incident_kpis.by_severity.items() %}
+            <li><strong>{{ sev }}:</strong> {{ n }} incident{{ 's' if n != 1 else '' }}</li>
+            {% endfor %}
+            {% if computed_kpis.incident_kpis.open_incident_ids %}
+            <li><strong>Open now:</strong> {{ computed_kpis.incident_kpis.open_incident_ids|join(', ') }}</li>
+            {% endif %}
+          </ul>
           </div>
         </div>
         {% endif %}
@@ -4271,64 +4190,28 @@
           <div class="chart-panel-insights">
             <ul>
               <li><strong>High-severity concentration:</strong> Critical + High vulns represent {{ ((vuln_chips.critical + vuln_chips.high) / (vuln_chips.critical + vuln_chips.high + vuln_chips.medium + vuln_chips.low) * 100)|round(0)|int if vuln_chips else 'N/A' }}% of open findings</li>
-              <li><strong>SLA breaches:</strong> {{ vuln_chips.sla_breach_count if vuln_chips else '5' }} vulnerabilities overdue for patching</li>
-              <li><strong>Risk priority:</strong> Critical CVEs require 7-day remediation cycle</li>
+              <li><strong>SLA breaches:</strong> {{ vuln_chips.sla_breach_count }} vulnerabilities overdue for patching</li>
             </ul>
           </div>
         </div>
         {% endif %}
 
-        <!-- Control Coverage & Gaps -->
-        {% if cyber_controls_coverage %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Security Controls: Maturity & Gap Analysis</h3>
-            <span class="chart-panel-tag">CISSP DOMAINS</span>
-          </div>
-          <img src="{{ cyber_controls_coverage }}" alt="Control Coverage vs Gaps" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>3 domains below 60%:</strong> Cloud Security (52%), IAM (58%), Data Protection (54%) vs. 75% target maturity</li>
-              <li><strong>{{ control_gaps_count|default('8') }} control gaps:</strong> {{ (control_gaps_count|default(8) * 0.20)|round(1) }}M remediation cost ($200K per gap industry average)</li>
-              <li><strong>SOC2 audit risk:</strong> 4 high-severity failures in CC6.1 (Logical Access), CC7.2 (System Monitoring)</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
+
       </div>
     </section>
     {% endif %}
 
     <!-- Visual Security Snapshot (Charts) -->
-    {% if vuln_trend_chart or mttr_chart or control_maturity_chart or security_debt_chart %}
+    {% if mttr_chart %}
     <section class="chart-strip">
       <h2 class="section-title">Visual Security Snapshot</h2>
       {% if vuln_chips %}
-      <div class="section-headline {% if vuln_chips.critical|default(0) > 40 %}critical{% elif vuln_chips.critical|default(0) > 20 %}warning{% else %}success{% endif %}">
-        Critical vuln backlog up <strong>{{ ((vuln_chips.critical|default(47) / 38.0 - 1) * 100)|round(0)|int }}%</strong>: <strong>{{ vuln_chips.critical|default('47') }} critical CVEs</strong> ({{ vuln_chips.sla_breach_count|default('7') }} breaching 7-day SLA) concentrated in <strong>IAM and container clusters</strong>, driving ${{ cyber_ebitda_detailed.remediation_investment_millions|default('3.0') }}M remediation cost
-      </div>
-      {% else %}
-      <div class="section-headline critical">
-        Critical vuln backlog up <strong>24%</strong>: <strong>47 critical CVEs</strong> (7 breaching 7-day SLA) concentrated in <strong>IAM and container clusters</strong>, driving $3.0M remediation cost
+      <div class="section-headline {% if vuln_chips.critical|default(0) > 0 %}warning{% else %}success{% endif %}">
+        <strong>{{ vuln_chips.critical }} critical</strong> and <strong>{{ vuln_chips.high }} high</strong> vulnerabilities open; <strong>{{ vuln_chips.sla_breach_count }}</strong> past SLA
       </div>
       {% endif %}
       <div class="chart-grid">
-        {% if vuln_trend_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Vulnerability Trend: CVSS Over Time</h3>
-            <span class="chart-panel-tag">12-WEEK TREND</span>
-          </div>
-          <img src="{{ vuln_trend_chart }}" alt="Vulnerability Trend" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>47 critical CVEs open:</strong> {{ vuln_chips.sla_breach_count|default('7') }} breaching 7-day SLA threshold ({{ ((vuln_chips.sla_breach_count|default(7) / vuln_chips.critical|default(47)) * 100)|round(0)|int }}% breach rate)</li>
-              <li><strong>Patch velocity:</strong> Mean time to patch {{ computed_kpis.vulnerability_kpis.mttp_days|default('52.3') if computed_kpis and computed_kpis.vulnerability_kpis else '52.3' }} days (target: 7d for Critical, 30d for High)</li>
-              <li><strong>Top hotspots:</strong> {{ vuln_hotspots[0].asset|default('prod-api-cluster') }} ({{ vuln_hotspots[0].critical_count|default('12') }} Critical), {{ vuln_hotspots[1].asset|default('okta-sso') }} ({{ vuln_hotspots[1].critical_count|default('8') }} Critical)</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
+  
 
         {% if mttr_chart %}
         <div class="chart-panel">
@@ -4339,47 +4222,17 @@
           <img src="{{ mttr_chart }}" alt="Mean Time to Resolve" class="chart-panel-image" />
           <div class="chart-panel-insights">
             <ul>
-              <li><strong>Target breach:</strong> Critical incidents exceeding 4-hour MTTR SLA</li>
-              <li><strong>Staffing impact:</strong> Overnight coverage gaps delaying containment</li>
-              <li><strong>Improvement plan:</strong> Deploy follow-the-sun SOC model</li>
+              {% for sev, hrs in computed_kpis.incident_kpis.mttr_by_severity.items() %}
+              <li><strong>{{ sev }}:</strong> {{ hrs }}h mean time to resolve</li>
+              {% endfor %}
             </ul>
           </div>
         </div>
         {% endif %}
 
-        {% if control_maturity_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Control Maturity: CISSP Domain Coverage</h3>
-            <span class="chart-panel-tag">DOMAIN SCORING</span>
-          </div>
-          <img src="{{ control_maturity_chart }}" alt="Control Maturity Spider Chart" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Weak domains:</strong> PAM (68%), CSPM (52%), Network Segmentation (55%)</li>
-              <li><strong>Compliance gap:</strong> 12 control failures identified in SOC2 audit</li>
-              <li><strong>Remediation priority:</strong> Focus on IAM and Cloud Security uplift</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
+        
 
-        {% if security_debt_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Security Debt: Accumulation Trend</h3>
-            <span class="chart-panel-tag">DEBT TRACKING</span>
-          </div>
-          <img src="{{ security_debt_chart }}" alt="Security Debt Waterfall" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Current debt:</strong> {{ security_debt_score|default('21') }} points ({{ security_debt_level|default('Moderate') }} risk)</li>
-              <li><strong>Primary drivers:</strong> Overdue tasks, control gaps, unpatched CVEs</li>
-              <li><strong>Reduction target:</strong> Achieve <15 debt score within 90 days</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
+  
       </div>
     </section>
     {% endif %}
@@ -4390,9 +4243,7 @@
       <h2 class="section-title">Controls & CISSP Domain Maturity</h2>
       <div class="section-headline {% if domain_scores and domain_scores|selectattr('score', 'lt', 60)|list|length > 0 %}critical{% elif domain_scores and domain_scores|selectattr('score', 'lt', 75)|list|length > 0 %}warning{% else %}success{% endif %}">
         {% if domain_scores %}
-        CISSP domain assessment reveals <strong>{{ domain_scores|selectattr('score', 'lt', 60)|list|length }} immature domains</strong> scoring below 60%, creating audit risk for <strong>SOC2, ISO 27001, and PCI-DSS</strong> frameworks requiring control evidence
-        {% else %}
-        CISSP domain assessment reveals <strong>2 immature domains</strong> scoring below 60%, creating audit risk for <strong>SOC2, ISO 27001, and PCI-DSS</strong> frameworks requiring control evidence
+        CISSP domain assessment reveals <strong>{{ domain_scores|selectattr('score', 'lt', 60)|list|length }} immature domains</strong> scoring below 60%, creating audit risk
         {% endif %}
       </div>
 
@@ -4426,153 +4277,14 @@
                     <td style="padding: 10px; font-weight: 600;">{{ domain.domain }}</td>
                     <td style="padding: 10px; text-align: center; font-weight: 700; {% if domain.score < 60 %}color: #dc2626;{% elif domain.score < 85 %}color: #f59e0b;{% else %}color: #10b981;{% endif %}">{{ domain.score }}%</td>
                     <td style="padding: 10px; text-align: center;">{{ domain.status_icon }} {{ domain.status }}</td>
-                    <td style="padding: 10px; color: #64748b; font-size: 12px;">{{ domain.control_count }} controls tracked, requires uplift to 85% target</td>
+                    <td style="padding: 10px; color: #64748b; font-size: 12px;">{{ domain.control_count }} controls tracked</td>
                   </tr>
                   {% endfor %}
-                {% else %}
-                  <tr style="border-bottom: 1px solid #e2e8f0;">
-                    <td style="padding: 10px; font-weight: 600;">Cloud Security</td>
-                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #dc2626;">52.0%</td>
-                    <td style="padding: 10px; text-align: center;">❌ Immature</td>
-                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, CSPM deployment required</td>
-                  </tr>
-                  <tr style="border-bottom: 1px solid #e2e8f0;">
-                    <td style="padding: 10px; font-weight: 600;">Security Governance</td>
-                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #dc2626;">58.0%</td>
-                    <td style="padding: 10px; text-align: center;">❌ Immature</td>
-                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, vendor risk automation needed</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 10px; font-weight: 600;">Identity & Access Management</td>
-                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #f59e0b;">68.0%</td>
-                    <td style="padding: 10px; text-align: center;">⚠️ Developing</td>
-                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, PAM implementation in progress</td>
-                  </tr>
                 {% endif %}
               </tbody>
             </table>
 
-            <p class="chart-action"><strong>Action:</strong> Focus remediation investment on bottom 3 domains to meet 85% maturity target before next audit cycle.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- Advanced Threat Intelligence & Attack Analysis -->
-    <section class="chart-strip">
-      <h2 class="section-title">Advanced Threat Intelligence & Attack Surface</h2>
-      <div class="chart-grid">
-
-        <!-- Attack Surface Tree Diagram -->
-        {% if attack_surface_tree_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Attack Surface Topology</h3>
-            <span class="chart-panel-tag">ENTRY POINTS</span>
-          </div>
-          <img src="{{ attack_surface_tree_chart }}" alt="Attack Surface Tree Diagram" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Zone mapping:</strong> External → DMZ → Internal risk scoring complete</li>
-              <li><strong>High-risk vectors:</strong> API endpoints and VPN gateways flagged</li>
-              <li><strong>Segmentation gaps:</strong> Lateral movement paths require isolation</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
-
-        <!-- Top Threat Categories Bar Chart -->
-        {% if threat_categories_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Top Threat Categories (MITRE ATT&CK)</h3>
-            <span class="chart-panel-tag">30-DAY TTPs</span>
-          </div>
-          <img src="{{ threat_categories_chart }}" alt="Threat Categories Distribution" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Active TTPs:</strong> Credential Access and Lateral Movement dominating</li>
-              <li><strong>Threat actors:</strong> APT29 and Lazarus Group activity detected</li>
-              <li><strong>Defense priority:</strong> Enhance MFA and network microsegmentation</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
-
-        <!-- Vulnerability Aging Histogram -->
-        {% if vuln_aging_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Vulnerability Aging Distribution</h3>
-            <span class="chart-panel-tag">SLA BREACH ZONES</span>
-          </div>
-          <img src="{{ vuln_aging_chart }}" alt="Vulnerability Aging Histogram" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>SLA breaches:</strong> Critical CVEs aging beyond 7-day threshold</li>
-              <li><strong>High-severity backlog:</strong> 30+ days open requires immediate triage</li>
-              <li><strong>Patching cadence:</strong> Accelerate remediation pipeline velocity</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
-
-        <!-- Incident Velocity Trendline -->
-        {% if incident_velocity_chart %}
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Incident Velocity: Weekly Detection Rate</h3>
-            <span class="chart-panel-tag">4-WEEK TREND</span>
-          </div>
-          <img src="{{ incident_velocity_chart }}" alt="Incident Velocity Trend" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Rising detection rate:</strong> New incidents per week trending upward</li>
-              <li><strong>4-week average:</strong> Detection outpacing resolution capacity</li>
-              <li><strong>SOC scaling needed:</strong> Expand analyst headcount or automation</li>
-            </ul>
-          </div>
-        </div>
-        {% endif %}
-
-      </div>
-    </section>
-
-    <!-- MITRE ATT&CK Heatmap Section -->
-    {% if mitre_attack_heatmap %}
-    <section class="mitre-attack-section">
-      <h2 class="section-title">MITRE ATT&CK Coverage & Threat Landscape</h2>
-      <div class="mitre-attack-wrapper">
-        <div class="chart-panel" style="grid-column: 1 / -1;">
-          <div class="chart-panel-header">
-            <h3 class="chart-panel-title">Tactic Coverage Heatmap</h3>
-            <span class="chart-panel-tag">14 TACTICS</span>
-          </div>
-          <img src="{{ mitre_attack_heatmap }}" alt="MITRE ATT&CK Heatmap" style="width:100%; max-width:1200px;" class="chart-panel-image" />
-          <div class="chart-panel-insights">
-            <ul>
-              <li><strong>Coverage gaps:</strong> Red zones indicate low detection across Execution and Privilege Escalation tactics</li>
-              <li><strong>Detection strength:</strong> Strong coverage in Initial Access and Command & Control</li>
-              <li><strong>Improvement plan:</strong> Deploy additional EDR rules for gap closure</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- Alert Triage Funnel -->
-    {% if alert_triage_funnel %}
-    <section class="chart-strip">
-      <h2 class="section-title">Alert Triage & Incident Response Pipeline</h2>
-      <div class="chart-grid">
-        <div class="chart-card" style="grid-column: 1 / -1;">
-          <h3>Alert Funnel: Detection → Containment → Closure</h3>
-          <img src="{{ alert_triage_funnel }}" alt="Alert Triage Funnel" style="width:100%; max-width:800px; margin:0 auto; display:block;" />
-          <p class="chart-caption">
-            Weekly alert volume showing triage efficiency—{{alert_closure_rate|default('82')}}% closure rate
-          </p>
+            </div>
         </div>
       </div>
     </section>
@@ -4701,14 +4413,14 @@
       {% endif %}
 
       <!-- Waterfall Chart (CFO-Ready Investment Decision Lens) -->
-      {% if chart_paths and chart_paths.cyber_ebitda_waterfall %}
+      {% if chart_paths and chart_paths.ebitda_waterfall %}
       <div class="chart-panel chart-panel-visual-first">
         <div class="chart-panel-header">
           <h3 class="chart-panel-title">EBITDA Impact Waterfall</h3>
           <span class="chart-panel-tag">MODEL OUTPUT</span>
         </div>
         <!-- VISUAL FIRST: Chart before narrative -->
-        <img src="{{ chart_paths.cyber_ebitda_waterfall }}" alt="Cyber EBITDA Impact Waterfall" class="chart-panel-image-large">
+        <img src="{{ chart_paths.ebitda_waterfall }}" alt="Cyber EBITDA Impact Waterfall" class="chart-panel-image-large">
 
         <!-- NARRATIVE: Sharp, CFO-friendly bullets -->
         <div class="chart-panel-insights chart-visual-driven">
@@ -4729,10 +4441,6 @@
               {% for driver in ebitda_data.top_risk_drivers[:3] %}
               <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.description }} ({{ driver.domain }})</li>
               {% endfor %}
-            {% else %}
-              <li><strong>SR-003</strong> → Regulatory Penalties ($9.0M): 47 public S3 buckets with PII expose GDPR Article 32 non-compliance (Cloud Security - Domain 3)</li>
-              <li><strong>SR-001</strong> → Downtime Cost ($7.2M): Okta SSO vulnerability (CVE-2024-9876) threatens 6-hour outage @ $1.2M/day revenue loss (IAM - Domain 5)</li>
-              <li><strong>SR-002</strong> → OpEx Drag ($6.7M): 8 open incidents with 52.3d MTTR drive emergency response costs (Security Operations - Domain 7)</li>
             {% endif %}
           </ul>
 
@@ -4832,31 +4540,6 @@
               </div>
             </div>
             {% endfor %}
-          {% else %}
-            <div class="attribution-section">
-              <h4>SR-001: Okta SSO Vulnerability</h4>
-              <p style="font-size: 13px; margin: 8px 0;">CVSS 9.8 exploit affecting authentication layer</p>
-              <div style="display: flex; justify-content: space-between;">
-                <span style="font-size: 12px; color: #6b7280;">Downtime Cost</span>
-                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$7.2M</span>
-              </div>
-            </div>
-            <div class="attribution-section">
-              <h4>SR-003: S3 Bucket Exposure</h4>
-              <p style="font-size: 13px; margin: 8px 0;">47 public buckets exposing PII and payment data</p>
-              <div style="display: flex; justify-content: space-between;">
-                <span style="font-size: 12px; color: #6b7280;">Regulatory Penalty</span>
-                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$9.5M</span>
-              </div>
-            </div>
-            <div class="attribution-section">
-              <h4>SR-002: Insider Threat</h4>
-              <p style="font-size: 13px; margin: 8px 0;">Data exfiltration via privileged access abuse</p>
-              <div style="display: flex; justify-content: space-between;">
-                <span style="font-size: 12px; color: #6b7280;">Fraud Risk</span>
-                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$4.8M</span>
-              </div>
-            </div>
           {% endif %}
 
           <!-- 7-Day Investment Recommendations -->
@@ -4889,103 +4572,70 @@
               </p>
             </div>
             {% endfor %}
-          {% else %}
-            <div class="attribution-section">
-              <h4>1. Mitigate SR-001 (Okta SSO Vulnerability)</h4>
-              <p style="font-size: 13px; margin: 8px 0;">Emergency patch + regression testing (Days 1-7)</p>
-            </div>
-            <div class="attribution-section">
-              <h4>2. Close 7 Critical Control Gaps</h4>
-              <p style="font-size: 13px; margin: 8px 0;">Deploy PAM, CSPM, and DLP controls (Days 1-14)</p>
-            </div>
-            <div class="attribution-section">
-              <h4>3. Patch 47 Critical CVEs</h4>
-              <p style="font-size: 13px; margin: 8px 0;">SLA-breached vulnerabilities in production (Days 1-7)</p>
-            </div>
           {% endif %}
         </div>
       </div>
     </section>
     {% endif %}
 
-    <!-- Security Posture Banner -->
+    <!-- Security Posture Banner (computed from the security debt score) -->
+    {% if security_posture_label %}
     <section class="cx-status-banner">
-      <div class="cx-status-pill cx-status-{{ security_posture_level|default('warning')|lower }}">
+      <div class="cx-status-pill cx-status-{{ security_posture_level }}">
         <span class="cx-status-dot"></span>
-        <span class="cx-status-label">
-          Security Posture: {{ security_posture_label|default('Yellow (Elevated Risk)') }}
-        </span>
+        <span class="cx-status-label">Security Posture: {{ security_posture_label }}</span>
       </div>
-      <p class="cx-status-text">
-        {{ security_posture_summary|default('5 critical CVEs in SLA breach and 7 control gaps require immediate attention. Security debt trending up.') }}
-      </p>
+      <p class="cx-status-text">{{ security_posture_summary }}</p>
     </section>
+    {% endif %}
 
-    <!-- Executive Summary -->
+    <!-- Executive Summary (every line computed from the context) -->
     <section class="exec-summary">
       <h2 class="section-title">Executive Summary</h2>
       <div class="exec-summary-grid">
         <div class="exec-summary-main">
-          <p><strong>Situation:</strong> {{ exec_situation|default('Security posture elevated—critical vulnerabilities, control gaps, and SOC2 compliance risks.') }}</p>
-          <p><strong>Why it matters:</strong> {{ exec_why_matters|default('$23.6M EBITDA exposure across revenue, regulatory, and operational categories.') }}</p>
-          <p><strong>Now:</strong> {{ exec_now|default('5 SLA-breached CVEs, 7 control gaps, 3 overdue remediation tasks, security debt at 21 (Moderate).') }}</p>
-          <p><strong>Next 30 days:</strong> {{ exec_next_30|default('Patch critical Okta SSO CVE, remediate cloud misconfigurations, close SOC2 gaps, accelerate PAM deployment.') }}</p>
+          {% if exec_situation %}<p><strong>Situation:</strong> {{ exec_situation }}</p>{% endif %}
+          {% if exec_why_matters %}<p><strong>Why it matters:</strong> {{ exec_why_matters }}</p>{% endif %}
+          {% if exec_now %}<p><strong>Now:</strong> {{ exec_now }}</p>{% endif %}
+          {% if exec_next_30 %}<p><strong>Next 30 days (from the model's recommendations):</strong> {{ exec_next_30 }}</p>{% endif %}
         </div>
+        {% if exec_top5 %}
         <div class="exec-summary-top5">
-          <h3 class="exec-top5-heading">Top 5 Things You Must Know</h3>
+          <h3 class="exec-top5-heading">Top {{ exec_top5|length }} Things You Must Know</h3>
           <ol class="exec-top5-list">
-            <li>{{ top5_1|default('5 critical CVEs in SLA breach—3 with active exploits in the wild (APT29, LockBit 3.0).') }}</li>
-            <li>{{ top5_2|default('Cloud misconfigurations (47 public S3 buckets) expose $5.2M in GDPR penalties + customer churn.') }}</li>
-            <li>{{ top5_3|default('SOC2 Type II audit: 12 control gaps blocking Q4 production releases ($2.5M ARR at risk).') }}</li>
-            <li>{{ top5_4|default('Mean time to patch degrading: 18.5 → 52.3 days (+182%)—security debt accumulating.') }}</li>
-            <li>{{ top5_5|default('CFO and CTO blocking security budget and SAST deployment—stakeholder friction high.') }}</li>
+            {% for line in exec_top5 %}<li>{{ line }}</li>
+            {% endfor %}
           </ol>
         </div>
+        {% endif %}
       </div>
     </section>
 
     <!-- Security Program KPI Tiles -->
     <section class="cx-kpis">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-critical">
+        <div class="kpi-card kpi-{{ security_posture_level }}">
           <div class="kpi-label">Overall Security Posture</div>
-          <div class="kpi-value">
-            {{ security_posture_label|default('Yellow') }}
-          </div>
-          <div class="kpi-sub">
-            {{ security_posture_subtitle|default('Elevated risk—immediate action required') }}
-          </div>
+          <div class="kpi-value">{{ security_debt_level }}</div>
+          <div class="kpi-sub">{{ security_posture_subtitle }}</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">Critical Vulnerabilities Open</div>
-          <div class="kpi-value">
-            {{ critical_vulns_open|default('4') }}
-          </div>
-          <div class="kpi-sub">
-            {{ critical_vulns_subtitle|default('3 with active exploits in the wild') }}
-          </div>
+          <div class="kpi-value">{{ critical_vulns_open }}</div>
+          <div class="kpi-sub">{{ critical_vulns_subtitle }}</div>
         </div>
-
         <div class="kpi-card">
           <div class="kpi-label">SLA Breach Count</div>
-          <div class="kpi-value">
-            {{ sla_breaches|default('5') }}
-          </div>
-          <div class="kpi-sub">
-            {{ sla_breach_subtitle|default('Patching velocity degrading +182%') }}
-          </div>
+          <div class="kpi-value">{{ sla_breaches }}</div>
+          <div class="kpi-sub">{{ sla_breach_subtitle }}</div>
         </div>
-
+        {% if top_exposure_label %}
         <div class="kpi-card">
           <div class="kpi-label">Top Exposure</div>
-          <div class="kpi-value">
-            {{ top_exposure_label|default('Cloud Misconfig') }}
-          </div>
-          <div class="kpi-sub">
-            {{ top_exposure_comment|default('$5.2M—GDPR + revenue risk') }}
-          </div>
+          <div class="kpi-value">{{ top_exposure_label }}</div>
+          <div class="kpi-sub">{{ top_exposure_comment }}</div>
         </div>
+        {% endif %}
       </div>
     </section>
 
@@ -5027,73 +4677,50 @@
           </div>
         </div>
 
-        <!-- Right: Exposure Distribution by Domain -->
+        <!-- Right: Exposure Distribution by Domain (from the risk register and financials file) -->
         <div class="exposure-distribution">
           <h3>Exposure Distribution by Security Domain</h3>
+          {% if domain_exposure %}
           <ul class="exposure-list">
+            {% for d in domain_exposure %}
             <li>
-              <span class="exposure-label">Cloud Security</span>
-              <span class="exposure-bar" style="width: {{ (5.2 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$5.2M (22%)</span>
+              <span class="exposure-label">{{ d.domain }}</span>
+              <span class="exposure-bar" style="width: {{ d.pct }}%"></span>
+              <span class="exposure-value">${{ "%.1f"|format(d.exposure) }}M ({{ d.pct }}%)</span>
             </li>
-            <li>
-              <span class="exposure-label">Identity & Access</span>
-              <span class="exposure-bar" style="width: {{ (4.5 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$4.5M (19%)</span>
-            </li>
-            <li>
-              <span class="exposure-label">Data Protection</span>
-              <span class="exposure-bar" style="width: {{ (3.8 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$3.8M (16%)</span>
-            </li>
-            <li>
-              <span class="exposure-label">Governance & Compliance</span>
-              <span class="exposure-bar" style="width: {{ (3.5 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$3.5M (15%)</span>
-            </li>
-            <li>
-              <span class="exposure-label">Application Security</span>
-              <span class="exposure-bar" style="width: {{ (2.7 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$2.7M (11%)</span>
-            </li>
-            <li>
-              <span class="exposure-label">Other Domains</span>
-              <span class="exposure-bar" style="width: {{ (3.9 / 23.6 * 100)|round(0) }}%"></span>
-              <span class="exposure-value">$3.9M (17%)</span>
-            </li>
+            {% endfor %}
           </ul>
+          <p class="cx-detail-text">${{ "%.1f"|format(domain_exposure_total) }}M of recorded exposure across {{ domain_exposure|length }} domains, summed from the risk register. This is gross register exposure, not the EBITDA impact figure.</p>
+          {% else %}
+          <p class="cx-detail-text">No per-domain exposure in the risk register.</p>
+          {% endif %}
+          {% if domain_exposure_chart %}
+          <img src="{{ domain_exposure_chart }}" alt="Exposure by security domain" style="width: 100%; margin-top: 12px;">
+          {% endif %}
         </div>
       </div>
     </section>
 
-    <!-- Control Posture & Maturity -->
+    <!-- Control Posture & Maturity (only when the sample carries maturity scores) -->
     <section class="cx-trajectory">
-      <h2 class="section-title">Control Posture & Maturity Trend</h2>
+      <h2 class="section-title">Control Posture & Maturity</h2>
       <div class="cx-trajectory-layout">
-        <div class="cx-trend-chart">
-          {% if control_maturity_chart %}
-          <img src="{{ control_maturity_chart }}" alt="Control Maturity by CISSP Domain">
-          {% else %}
-          <div class="chart-placeholder">
-            <p>Control maturity chart not available</p>
-          </div>
-          {% endif %}
-        </div>
         <div class="cx-trend-metrics">
+          {% if control_maturity %}
           <h3>Control Maturity Distribution</h3>
           <ul>
-            <li><strong>Mature (≥85%):</strong> {{ controls_mature|default('4') }} controls</li>
-            <li><strong>Developing (60-84%):</strong> {{ controls_developing|default('6') }} controls</li>
-            <li><strong>Baseline (40-59%):</strong> {{ controls_baseline|default('3') }} controls</li>
-            <li><strong>Immature (<40%):</strong> {{ controls_immature|default('1') }} control</li>
+            <li><strong>Mature (≥85%):</strong> {{ control_maturity.mature }} controls</li>
+            <li><strong>Developing (60-84%):</strong> {{ control_maturity.developing }} controls</li>
+            <li><strong>Baseline (40-59%):</strong> {{ control_maturity.baseline }} controls</li>
+            <li><strong>Immature (<40%):</strong> {{ control_maturity.immature }} controls</li>
           </ul>
           <p class="cx-summary-text">
-            Average control maturity: <strong>{{ control_maturity_avg|default('72') }}%</strong>
-            ({{ control_gaps_count|default('7') }} gaps flagged for remediation)
+            Average control maturity: <strong>{{ control_maturity.avg }}%</strong>
+            ({{ control_maturity.gaps }} gaps flagged for remediation)
           </p>
-          <p class="cx-detail-text">
-            {{ control_maturity_commentary|default('Key gaps: PAM (68%), CSPM (52%), Network Segmentation (55%), Vendor Risk (58%). SOC2 audit identified 12 control gaps, 4 high severity.') }}
-          </p>
+          {% else %}
+          <p class="cx-detail-text">The controls file carries no maturity scores, so no maturity distribution is computed. {{ controls|default([])|length }} controls are tracked.</p>
+          {% endif %}
         </div>
       </div>
     </section>
@@ -5302,66 +4929,6 @@
         {% endfor %}
       </div>
     </section>
-    {% else %}
-    <!-- Fallback: 30-90 Day Execution Roadmap (Static Content) -->
-    <section class="execution-timeline">
-      <h2 class="section-title">30-90 Day Remediation Roadmap</h2>
-      <div class="timeline-container">
-        <div class="timeline-phase">
-          <h3 class="timeline-phase-title">Days 1-30: Critical Triage</h3>
-          <ul class="timeline-actions">
-            <li>
-              <strong>Patch Okta SSO CVE-2024-9876</strong> (Sarah Chen) – CVSS 9.8, active exploit by APT29
-              <span class="timeline-target">Target: 12/15/25</span>
-            </li>
-            <li>
-              <strong>Remediate 47 public S3 buckets</strong> (Priya Sharma) – $3M GDPR penalty risk
-              <span class="timeline-target">Target: 12/01/25 (OVERDUE)</span>
-            </li>
-            <li>
-              <strong>Close SOC2 control gaps (12 gaps)</strong> (Robert Zhang) – Blocking Q4 releases
-              <span class="timeline-target">Target: 12/20/25</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="timeline-phase">
-          <h3 class="timeline-phase-title">Days 31-60: Control Gap Remediation</h3>
-          <ul class="timeline-actions">
-            <li>
-              <strong>Deploy PAM (CyberArk)</strong> (Marcus Johnson) – Critical DB access unmonitored
-              <span class="timeline-target">Target: 01/15/26</span>
-            </li>
-            <li>
-              <strong>Extend DLP to Slack + OneDrive</strong> (David Kim) – Data leakage prevention
-              <span class="timeline-target">Target: 01/20/26</span>
-            </li>
-            <li>
-              <strong>Integrate Snyk SAST into CI/CD</strong> (James Park) – 100% code coverage
-              <span class="timeline-target">Target: 02/01/26</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="timeline-phase">
-          <h3 class="timeline-phase-title">Days 61-90: Program Debt Reduction</h3>
-          <ul class="timeline-actions">
-            <li>
-              <strong>Deploy CSPM (Wiz) across all AWS/Azure/GCP</strong> (Priya Sharma)
-              <span class="timeline-target">Target: 02/15/26</span>
-            </li>
-            <li>
-              <strong>Zero Trust network architecture migration</strong> (Elena Rodriguez)
-              <span class="timeline-target">Target: 03/01/26</span>
-            </li>
-            <li>
-              <strong>Complete vendor risk assessment backlog (23 vendors)</strong> (David Kim)
-              <span class="timeline-target">Target: 02/28/26</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
     {% endif %}
 
     <!-- AI-Generated Security Insights -->
@@ -5382,13 +4949,13 @@
         <div class="ai-insights-side">
           <div class="ai-metric-pill metric-critical">
             <div class="metric-label">Security Debt</div>
-            <div class="metric-value">{{ security_debt_score|default('21') }}</div>
-            <div class="metric-caption">{{ security_debt_level|default('Moderate') }} risk level</div>
+            <div class="metric-value">{{ security_debt_score }}</div>
+            <div class="metric-caption">{{ security_debt_level }} risk level</div>
           </div>
 
           <div class="ai-metric-pill metric-warning">
             <div class="metric-label">SLA Breaches</div>
-            <div class="metric-value">{{ sla_breaches|default('5') }}</div>
+            <div class="metric-value">{{ sla_breaches }}</div>
             <div class="metric-caption">Critical + High CVEs overdue</div>
           </div>
 
@@ -5440,7 +5007,7 @@
     <section class="decisions-next-30-days">
       <h2 class="section-title">Decisions & Next 30 Days</h2>
       <p class="decisions-intro">
-        <strong>Action-oriented roadmap:</strong> The following recommendations and decisions are required within the next 30 days to materially improve cyber posture, eliminate controllable EBITDA exposure, and unblock key program initiatives.
+        <strong>Roadmap:</strong> The recommendations and decisions for the next 30 days are written by the model and appear in the narrative above.
       </p>
 
       <!-- Top 5 Recommendations (Numbered, Skimmable) -->
@@ -5462,7 +5029,7 @@
       <div class="decisions-section">
         <h3 class="subsection-heading">⚠️ Decisions Required</h3>
         <p class="decisions-context">
-          <strong>3 critical executive decisions</strong> required within 30 days to unblock remediation efforts, authorize investments, and prioritize security over feature development. Each decision specifies the owner, deadline, and financial exposure context.
+          The executive decisions the model wrote for the next 30 days, each with owner, deadline, and exposure context, appear in the narrative above.
         </p>
 
         <!-- The AI generates 3-bullet decisions in Section 8 -->
