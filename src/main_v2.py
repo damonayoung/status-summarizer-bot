@@ -2139,8 +2139,10 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                 compliance_pct = (total_compliant / total_controls * 100) if total_controls > 0 else 0
                 kpis["control_compliance_kpis"]["overall_compliance_pct"] = round(compliance_pct, 1)
 
-            # Compliance by framework
-            if "Framework" in compliance_df.columns:
+            # Compliance by framework (needs the per-framework summary columns; the
+            # per-requirement sample file does not have them, so skip like the block above)
+            _fw_cols = ("Compliant", "NonCompliant", "ControlCount", "MaturityScore")
+            if "Framework" in compliance_df.columns and all(c in compliance_df.columns for c in _fw_cols):
                 framework_compliance = compliance_df.groupby("Framework").agg({
                     "Compliant": "sum",
                     "NonCompliant": "sum",
