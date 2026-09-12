@@ -4500,6 +4500,75 @@ def _cyber_computed_vars(ctx: Dict[str, Any], output_dir: str) -> Dict[str, Any]
     return out
 
 
+def _weekly_kpis(config: Dict[str, Any]) -> List[Dict[str, str]]:
+    """
+    KPI tiles for the weekly status page, counted from the configured sources.
+    Every value is a count or a ratio from the export files; nothing is a judgement word.
+    A source that is disabled or unreadable simply contributes no tile.
+    """
+    from collections import Counter
+    sources = config.get("data_sources", {}) or {}
+    tiles: List[Dict[str, str]] = []
+
+    jira_cfg = sources.get("jira", {}) or {}
+    if jira_cfg.get("enabled"):
+        try:
+            data = JiraIngestor(jira_cfg).ingest()
+            issues = data.get("issues", []) or []
+            status = Counter(str(i.get("status", "Unknown")) for i in issues)
+            priority = Counter(str(i.get("priority", "Unknown")) for i in issues)
+            meta = data.get("metadata", {}) or {}
+            tiles.append({
+                "label": "Jira issues",
+                "value": str(len(issues)),
+                "caption": " · ".join(f"{n} {k.lower()}" for k, n in status.most_common()),
+            })
+            if meta.get("totalStoryPoints") is not None and meta.get("completedStoryPoints") is not None:
+                tiles.append({
+                    "label": "Story points",
+                    "value": f"{meta['completedStoryPoints']} / {meta['totalStoryPoints']}",
+                    "caption": f"completed / total, {meta.get('sprint', 'current sprint')} (export metadata)",
+                })
+            tiles.append({
+                "label": "Priority mix",
+                "value": " · ".join(f"{priority.get(k, 0)} {k.lower()}" for k in ("Critical", "High") if priority.get(k)),
+                "caption": f"of {len(issues)} issues",
+            })
+        except Exception as exc:  # a broken export should not take the page down
+            print(f"  ⚠ Jira KPI tile skipped: {exc}")
+
+    slack_cfg = sources.get("slack", {}) or {}
+    if slack_cfg.get("enabled"):
+        try:
+            data = SlackIngestor(slack_cfg).ingest()
+            channels = data.get("channels", []) or []
+            threads = [t for c in channels for t in (c.get("threads", []) or [])]
+            replies = sum(len(t.get("replies", []) or []) for t in threads)
+            tiles.append({
+                "label": "Slack threads",
+                "value": str(len(threads)),
+                "caption": f"{replies} replies across {len(channels)} channels",
+            })
+        except Exception as exc:
+            print(f"  ⚠ Slack KPI tile skipped: {exc}")
+
+    notes_cfg = sources.get("meeting_notes", {}) or {}
+    if notes_cfg.get("enabled"):
+        try:
+            content = NotesIngestor(notes_cfg).ingest().get("content", "") or ""
+            lines = [l for l in content.splitlines() if l.strip()]
+            sections = [l for l in lines if l.lstrip().startswith("#")]
+            tiles.append({
+                "label": "Meeting notes",
+                "value": f"{len(sections)} sections",
+                "caption": f"{len(lines)} lines of notes",
+            })
+        except Exception as exc:
+            print(f"  ⚠ Notes KPI tile skipped: {exc}")
+
+    return tiles
+
+
 def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None, risk_context: Optional[Dict[str, Any]] = None, ebitda_chart_path: Optional[str] = None, cyber_context: Optional[Dict[str, Any]] = None) -> str:
     """Write summary to HTML file using template."""
     # Get output config from scenario or default
@@ -4601,15 +4670,10 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
                 )
 
     else:
-        # Default KPI values for standard reports
-        template_vars.update({
-            'kpi_delivery_value': 'Stable',
-            'kpi_delivery_trend': 'Trajectory ↗',
-            'kpi_velocity_value': 'Healthy',
-            'kpi_velocity_trend': 'Sustained ↑',
-            'kpi_cost_value': 'Caution',
-            'kpi_cost_trend': 'Infra ↑'
-        })
+        # Weekly status: KPI tiles counted from the run's own sources (no status words)
+        template_vars['weekly_kpis'] = _weekly_kpis(config)
+
+    template_vars['model_name'] = config.get("ai", {}).get("model", MODEL)
 
     html_output = template.render(**template_vars)
 

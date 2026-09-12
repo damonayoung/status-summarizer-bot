@@ -1,9 +1,9 @@
 week_start,critical_vulns_open,high_vulns_open,mean_time_to_patch_days,sla_breach_count,incidents_detected,incidents_resolved,mean_time_to_resolve_hours,phishing_simulations_sent,phishing_click_rate_pct,controls_effective_pct,compliance_score_pct,security_debt_count,notes
-10/07/25,2,8,18.5,1,5,5,8.2,500,12.4,78,82,142,Baseline week - normal operations
-10/14/25,3,10,22.3,2,6,6,9.1,600,11.8,78,81,148,Slight uptick in vuln backlog; phishing improving
-10/21/25,4,12,28.7,4,8,7,12.5,550,13.2,76,80,156,MTTR trending up; 1 incident carried over to next week
-10/28/25,5,14,35.2,6,7,6,14.8,500,10.5,75,79,165,SLA breaches increasing; patching velocity slowing
-11/04/25,6,15,41.8,8,9,8,16.3,600,9.8,74,78,178,Critical CVE backlog growing; SOC understaffed overnight
-11/11/25,4,13,38.5,7,11,10,13.7,550,8.9,76,79,172,Emergency Okta patch deployed; MTTR improved with weekend coverage
-11/18/25,5,16,44.1,9,10,9,18.2,500,11.2,73,77,185,GitHub credential leak + ransomware blocked; high-stress week
-11/25/25,7,18,52.3,12,8,7,21.5,600,10.7,72,76,194,DB privilege escalation incident ongoing; compliance gaps rising
+10/07/25,1,2,18.5,0,5,5,8.2,500,12.4,78,82,3,Baseline week - normal operations
+10/14/25,1,3,22.3,0,6,6,9.1,600,11.8,78,81,4,Slight uptick in vuln backlog; phishing improving
+10/21/25,1,3,28.7,0,8,7,12.5,550,13.2,76,80,4,MTTR trending up; 1 incident carried over to next week
+10/28/25,1,4,35.2,0,7,6,14.8,500,10.5,75,79,5,Patching velocity slowing
+11/04/25,2,4,41.8,0,9,8,16.3,600,9.8,74,78,6,Critical CVE backlog growing; SOC understaffed overnight
+11/11/25,1,4,38.5,0,11,10,13.7,550,8.9,76,79,5,Emergency Okta patch deployed; MTTR improved with weekend coverage
+11/18/25,1,4,44.1,0,10,9,18.2,500,11.2,73,77,5,GitHub credential leak + ransomware blocked; high-stress week
+11/25/25,2,5,52.3,0,8,7,21.5,600,10.7,72,76,7,DB privilege escalation incident ongoing; compliance gaps rising

@@ -5046,23 +5046,17 @@
     <section class="header">
       <h1>Executive Command Brief — {{date}}</h1>
       <p>Automatically generated from delivery signals (Notes · Jira · Slack)</p>
+      {% if weekly_kpis %}
       <div class="kpis">
+        {% for k in weekly_kpis %}
         <div class="kpi">
-          <div class="label">Delivery Confidence</div>
-          <div class="value">{{kpi_delivery_value|default('Stable')}}</div>
-          <div class="trend">{{kpi_delivery_trend|default('Trajectory ↗')}}</div>
+          <div class="label">{{ k.label }}</div>
+          <div class="value">{{ k.value }}</div>
+          <div class="trend">{{ k.caption }}</div>
         </div>
-        <div class="kpi">
-          <div class="label">Velocity</div>
-          <div class="value">{{kpi_velocity_value|default('Healthy')}}</div>
-          <div class="trend">{{kpi_velocity_trend|default('Sustained ↑')}}</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Cost Watch</div>
-          <div class="value">{{kpi_cost_value|default('Caution')}}</div>
-          <div class="trend">{{kpi_cost_trend|default('Infra ↑')}}</div>
-        </div>
+        {% endfor %}
       </div>
+      {% endif %}
     </section>
 
     <section class="section">
@@ -5072,11 +5066,7 @@
     {% endif %}
 
     <div class="footer">
-      {% if scenario == 'sentient_cx_risk_radar' %}
-      Powered by OpenAI GPT-4 | Sentient CX Risk Radar | Generated: {{timestamp}}
-      {% else %}
-      Powered by OpenAI GPT-4 | Status Summarizer Bot v2.0 | Generated: {{timestamp}}
-      {% endif %}
+      Status Summarizer Bot | Model: {{ model_name }} | Generated: {{timestamp}}
     </div>
   </main>
 </body>
