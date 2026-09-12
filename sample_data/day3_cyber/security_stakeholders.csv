@@ -1,0 +1,13 @@
+StakeholderID,Name,Role,Function,Influence,Attitude,EngagementPlan,Notes
+SH-001,Sarah Chen,CISO,Security,High,Champion,Weekly 1:1 with CEO; monthly board presentation,Strong executive sponsor; needs budget for PAM tooling
+SH-002,Michael Torres,CTO,Engineering,High,Blocker,Bi-weekly alignment on security vs velocity tradeoffs,Resists mandatory SAST in CI/CD; cites 15% build time increase
+SH-003,Priya Sharma,Director - Cloud Security,Security,Medium,Champion,Daily standup with cloud eng team,Frustrated by AWS misconfig backlog; needs more headcount
+SH-004,David Kim,VP - GRC & Compliance,Compliance,High,Advocate,Monthly GRC steering committee,Concerned about SOC2 audit findings; pushing for remediation
+SH-005,Marcus Johnson,Manager - SecOps,Security,Medium,Champion,Weekly SOC metrics review,Wants to hire 3 more analysts; current MTTR trending up
+SH-006,Elena Rodriguez,Principal Engineer - Infrastructure,Engineering,Medium,Neutral,Monthly infra security review,Open to Zero Trust migration but needs clear ROI justification
+SH-007,James Park,Lead - Application Security,Security,Medium,Advocate,Weekly AppSec sync with product teams,Struggling with dev team adoption of secure coding practices
+SH-008,Aisha Patel,SOC Manager,Security,Medium,Champion,Daily incident triage; weekly threat intel briefing,Needs executive buy-in for 24/7 SOC coverage expansion
+SH-009,Robert Zhang,Director - Compliance,Compliance,High,Blocker,Quarterly audit readiness review,Blocking prod releases due to incomplete security assessments
+SH-010,Jennifer Liu,VP - Product Engineering,Product,High,Neutral,Monthly product security roadmap review,Supports security but prioritizes feature velocity; needs education
+SH-011,Carlos Mendez,CFO,Finance,High,Blocker,Quarterly budget review,Denying security budget increases; wants clear ROI on tooling spend
+SH-012,Angela Wu,VP - Legal & Privacy,Legal,Medium,Advocate,Monthly privacy impact assessment review,Strong ally on data protection; escalates breaches to board

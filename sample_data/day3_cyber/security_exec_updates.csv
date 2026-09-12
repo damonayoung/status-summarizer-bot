@@ -1,0 +1,10 @@
+UpdateID,Date,Source,Author,Summary,Sentiment,Priority
+UPD-001,11/20/25,Slack - #security-leadership,Sarah Chen (CISO),"Critical CVE in Okta SSO (CVE-2024-9876) discovered. Active exploit in the wild. Emergency patch scheduled for this weekend. All hands on deck.",Urgent,P0
+UPD-002,11/22/25,Email - Weekly CISO Brief,Sarah Chen (CISO),"Week of 11/18: 3 critical incidents (ransomware blocked, GitHub leak, DDoS mitigated). SOC2 audit remediation 50% complete. Cloud misconfig backlog still at 47 items.",Concern,P1
+UPD-003,11/24/25,Slack - #cloud-security,Priya Sharma (Cloud Sec),"AWS misconfig remediation falling behind. 47 public S3 buckets + IMDSv1 instances identified. Need eng support to hit 12/1 deadline. Escalating to CTO.",At Risk,P0
+UPD-004,11/25/25,Confluence - GRC Weekly,David Kim (GRC),"Vendor risk assessment backlog now at 23 vendors (up from 18 last month). Salesforce, Workday, GitHub renewals coming up. Need legal + procurement support.",Negative,P2
+UPD-005,11/26/25,Email - SOC Metrics,Aisha Patel (SOC),"October MTTR trending up: Critical incidents avg 11.5 hrs (target: 4 hrs). Root cause: understaffing during overnight shifts. Proposing 24/7 SOC expansion.",Concern,P1
+UPD-006,11/27/25,Slack - #appsec,James Park (AppSec),"DevOps pushing back on mandatory SAST in CI/CD. CTO cited 15% build time increase. Need exec alignment on security vs velocity tradeoff.",Friction,P1
+UPD-007,11/28/25,Email - Compliance Alert,Robert Zhang (Compliance),"SOC2 Type II audit identified 12 control gaps (up from 8 in Q2). 4 gaps are high severity. Blocking Q4 prod releases until remediation plan approved.",Blocker,P0
+UPD-008,11/29/25,Slack - #incident-response,Marcus Johnson (SecOps),"INC-2025-0059 (DB privilege escalation) still under investigation. Forensics indicates potential PII access. Legal and PR teams looped in. Media monitoring active.",Critical,P0
+UPD-009,11/30/25,Confluence - Security Roadmap,Sarah Chen (CISO),"Q1 2026 priorities: (1) PAM rollout, (2) Zero Trust architecture, (3) CSPM deployment, (4) SOC staffing. Budget approval still pending from CFO.",Neutral,P1

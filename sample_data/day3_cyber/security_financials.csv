@@ -1,0 +1,9 @@
+RiskID,ExposureMillions,RevenueAtRiskMillions,RegulatoryPenaltyMillions,OperationalCostMillions,ReputationalImpactMillions,notes
+SR-001,4.5,1.2,2.0,0.8,0.5,Okta SSO downtime = 1.2M rev/day; GDPR breach = 2M penalty; emergency patching = 800K opex
+SR-002,3.8,2.5,0.0,0.8,0.5,Insider exfiltration of 50K PII records = 2.5M liability; detection tooling = 800K
+SR-003,5.2,1.5,3.0,0.7,0.0,Public S3 exposure = CCPA/GDPR penalties (3M); AWS forensics + remediation = 700K
+SR-004,1.8,0.5,1.0,0.3,0.0,Vendor SLA breach = contract penalties (1M); renegotiation legal fees = 300K
+SR-005,0.9,0.0,0.0,0.7,0.2,NTLM deprecation = infra migration cost (700K); minimal revenue/regulatory impact
+SR-006,2.7,1.5,0.5,0.5,0.2,API breach = PCI-DSS fine (500K); customer churn = 1.5M ARR; RASP tooling = 500K
+SR-007,1.2,0.0,0.0,1.0,0.2,Delayed IR = extended breach dwell time; incremental forensics + PR cost = 1M
+SR-008,3.5,0.0,2.5,0.8,0.2,SOC2 suspension = lost enterprise deals (2.5M regulatory impact); remediation = 800K

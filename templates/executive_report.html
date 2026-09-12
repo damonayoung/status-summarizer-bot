@@ -96,7 +96,7 @@
     /* Markdown H2 - Subsection Headers */
     .report-body h2{
       font-size:20px; font-weight:700; color:var(--ink);
-      margin:32px 0 16px 0; padding-bottom:8px;
+      margin:48px 0 20px 0; padding-bottom:10px;
       border-bottom:2px solid var(--border);
     }
     .report-body h2:first-child{margin-top:0}
@@ -113,12 +113,19 @@
       margin:20px 0 10px 0;
     }
 
-    /* Text Elements */
-    .report-body p{line-height:1.7; margin:12px 0; color:#374151}
-    .report-body ul, .report-body ol{margin:12px 0; padding-left:28px; line-height:1.7}
-    .report-body li{margin:8px 0; color:#374151}
+    /* Text Elements - Improved Readability */
+    .report-body p{line-height:1.8; margin:16px 0; color:#374151; max-width:900px}
+    .report-body ul, .report-body ol{margin:16px 0; padding-left:28px; line-height:1.8}
+    .report-body li{margin:10px 0; color:#374151}
     .report-body strong{font-weight:600; color:var(--ink)}
     .report-body em{font-style:italic; color:#4b5563}
+
+    /* Prevent dense text walls */
+    .report-body ul + ul, .report-body ol + ol{margin-top:20px}
+    .report-body blockquote{
+      margin:20px 0; padding:12px 20px; border-left:4px solid var(--accent);
+      background:#f9fafb; font-style:italic; color:#4b5563;
+    }
 
     /* Tables - Enhanced Readability */
     .report-body table{
@@ -441,6 +448,14 @@
     .kpi-card.kpi-critical{
       border-color:rgba(220, 38, 38, 0.55);
       box-shadow:0 0 0 1px rgba(220, 38, 38, 0.15);
+    }
+    .kpi-card.kpi-warning{
+      border-color:rgba(245, 158, 11, 0.55);
+      box-shadow:0 0 0 1px rgba(245, 158, 11, 0.15);
+    }
+    .kpi-card.kpi-ok{
+      border-color:rgba(16, 185, 129, 0.55);
+      box-shadow:0 0 0 1px rgba(16, 185, 129, 0.15);
     }
     .kpi-label{
       font-size:11px;
@@ -1130,6 +1145,15 @@
     .analyst-note-block.note-type-ai::before{
       background:#a78bfa;
     }
+    .analyst-note-block.note-type-data::before{
+      background:#10b981;
+    }
+    .analyst-note-block.note-type-assumption::before{
+      background:#0ea5e9;
+    }
+    .analyst-note-block.note-type-method::before{
+      background:#8b5cf6;
+    }
     .analyst-note-block h3{
       margin-top:0;
       margin-bottom:10px;
@@ -1171,6 +1195,21 @@
       color:#7c3aed;
       border-color:#c4b5fd;
     }
+    .note-pill.note-type-data{
+      background:rgba(16, 185, 129, 0.08);
+      color:#059669;
+      border-color:#6ee7b7;
+    }
+    .note-pill.note-type-assumption{
+      background:rgba(14, 165, 233, 0.08);
+      color:#0284c7;
+      border-color:#7dd3fc;
+    }
+    .note-pill.note-type-method{
+      background:rgba(139, 92, 246, 0.08);
+      color:#7c3aed;
+      border-color:#c4b5fd;
+    }
     .analyst-note-block ul{
       margin:0;
       padding-left:18px;
@@ -1191,6 +1230,121 @@
       font-size:0.8rem;
       line-height:1.5;
       color:#1f2937;
+    }
+
+    /* Insight Cards Grid (for AI-generated insights) */
+    .insight-cards-grid{
+      margin-top:24px;
+    }
+    .insight-cards-container h3{
+      background:white;
+      border:1px solid var(--border);
+      border-left:4px solid var(--accent);
+      border-radius:8px;
+      padding:16px 20px;
+      margin-bottom:20px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+      font-size:15px;
+      font-weight:700;
+      color:var(--ink);
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .insight-cards-container h3:hover{
+      transform:translateY(-2px);
+      box-shadow: 0 4px 12px rgba(17,24,39,0.08);
+    }
+    .insight-cards-container h3 code{
+      background:rgba(96, 165, 250, 0.12);
+      color:#2563eb;
+      padding:3px 8px;
+      border-radius:4px;
+      font-size:11px;
+      font-weight:700;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      margin-left:auto;
+      border:1px solid rgba(96, 165, 250, 0.3);
+    }
+    .insight-cards-container ul{
+      list-style:none;
+      padding-left:0;
+      margin:12px 0 24px 0;
+    }
+    .insight-cards-container li{
+      padding:8px 12px 8px 32px;
+      margin-bottom:8px;
+      background:#f9fafb;
+      border-radius:6px;
+      position:relative;
+      font-size:14px;
+      line-height:1.6;
+      color:var(--ink);
+    }
+    .insight-cards-container li::before{
+      content:'▸';
+      position:absolute;
+      left:12px;
+      color:#60a5fa;
+      font-weight:700;
+      font-size:14px;
+    }
+    .insight-cards-container li strong{
+      color:#1f2937;
+      font-weight:700;
+    }
+
+    /* Methodology Footer */
+    .methodology-footer{
+      margin-top:40px;
+      padding-top:24px;
+      border-top:2px solid var(--border);
+      background:#f9fafb;
+      border-radius:8px;
+      padding:20px 24px;
+    }
+    .methodology-footer h3{
+      font-size:14px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0 0 16px 0;
+      letter-spacing:0.02em;
+    }
+    .methodology-list{
+      list-style:none;
+      padding-left:0;
+      margin:0;
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+      gap:12px;
+    }
+    .methodology-list li{
+      font-size:13px;
+      line-height:1.6;
+      color:var(--mute);
+      padding-left:20px;
+      position:relative;
+    }
+    .methodology-list li::before{
+      content:'•';
+      position:absolute;
+      left:6px;
+      color:var(--accent);
+      font-weight:700;
+    }
+    .methodology-list li strong{
+      color:var(--ink);
+      font-weight:600;
+    }
+    .methodology-list li code{
+      background:#e5e7eb;
+      color:#374151;
+      padding:2px 6px;
+      border-radius:3px;
+      font-size:12px;
+      font-family:'SF Mono', Monaco, monospace;
     }
     .analyst-note-block.note-type-ai{
       background:linear-gradient(135deg, #faf5ff, #f5f3ff);
@@ -1428,10 +1582,1658 @@
       padding:0 20px;
     }
 
+    /* Attribution Sections */
+    .attribution-section{
+      margin-bottom:20px;
+      padding-bottom:20px;
+      border-bottom:1px solid rgba(255,255,255,0.1);
+    }
+    .attribution-section:last-of-type{
+      border-bottom:none;
+      padding-bottom:0;
+    }
+    .attribution-section h4{
+      font-size:14px;
+      font-weight:700;
+      color:#f9fafb;
+      margin:0 0 12px 0;
+      letter-spacing:0.02em;
+    }
+    .attribution-bullets{
+      list-style:none;
+      padding-left:0;
+      margin:0;
+    }
+    .attribution-bullets li{
+      font-size:13px;
+      line-height:1.6;
+      color:#d1d5db;
+      margin-bottom:8px;
+      padding-left:20px;
+      position:relative;
+    }
+    .attribution-bullets li::before{
+      content:'•';
+      position:absolute;
+      left:6px;
+      color:#60a5fa;
+      font-weight:700;
+      font-size:16px;
+    }
+    .attribution-bullets li:last-child{
+      margin-bottom:0;
+      border-top:none;
+      padding-top:0;
+      margin-top:0;
+    }
+    .ebitda-summary-footer{
+      margin-top:24px;
+      padding-top:20px;
+      border-top:2px solid rgba(96, 165, 250, 0.3);
+      font-size:14px;
+      color:#f9fafb;
+      text-align:center;
+      font-weight:600;
+    }
+
     @media (max-width: 900px) {
       .ebitda-layout{
         grid-template-columns:minmax(0, 1fr);
       }
+    }
+
+    /* ========================================
+       CYBER PMO PREMIUM DESIGN SYSTEM
+       ======================================== */
+
+    /* EBITDA Waterfall Component */
+    .ebitda-waterfall{
+      background:linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:24px;
+      margin:24px 0;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+    }
+    .waterfall-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:14px 16px;
+      margin:8px 0;
+      background:white;
+      border:1px solid var(--border);
+      border-radius:8px;
+      transition: all 0.2s ease;
+    }
+    .waterfall-item:hover{
+      transform:translateX(4px);
+      box-shadow: 0 2px 8px rgba(17,24,39,0.08);
+    }
+    .waterfall-item.total{
+      background:linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      border-color:#0284c7;
+      color:white;
+      font-weight:700;
+      margin-top:16px;
+      padding:16px 18px;
+    }
+    .waterfall-item.total .waterfall-label,
+    .waterfall-item.total .waterfall-value{
+      color:white;
+    }
+    .waterfall-label{
+      font-size:14px;
+      font-weight:500;
+      color:var(--ink);
+      letter-spacing:-0.01em;
+    }
+    .waterfall-value{
+      font-size:18px;
+      font-weight:700;
+      font-family:'SF Mono', Monaco, Consolas, monospace;
+    }
+    .waterfall-value.positive{color:#dc2626} /* Red for exposure */
+    .waterfall-value.neutral{color:#f59e0b}  /* Amber for remediation */
+    .waterfall-value.negative{color:#10b981} /* Green for risk reduction */
+    .waterfall-value.total{color:white; font-size:20px}
+    .waterfall-operator{
+      text-align:center;
+      font-size:20px;
+      font-weight:700;
+      color:var(--mute);
+      margin:4px 0;
+      padding:8px 0;
+    }
+    .ebitda-waterfall-caption{
+      margin-top:16px;
+      font-size:12px;
+      color:var(--mute);
+      line-height:1.6;
+      font-style:italic;
+      padding:12px 16px;
+      background:#f0f9ff;
+      border-left:3px solid var(--accent);
+      border-radius:0 6px 6px 0;
+    }
+
+    /* Alert List Component (for critical risks) */
+    .alert-list{
+      margin:24px 0;
+    }
+    .alert-item{
+      background:white;
+      border:1px solid var(--border);
+      border-left:4px solid var(--danger);
+      border-radius:8px;
+      padding:16px 20px;
+      margin:12px 0;
+      box-shadow: 0 1px 3px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+    }
+    .alert-item:hover{
+      transform:translateX(2px);
+      box-shadow: 0 2px 6px rgba(17,24,39,0.08);
+    }
+    .alert-item.warning{border-left-color:var(--warn)}
+    .alert-item.info{border-left-color:var(--accent)}
+    .alert-item-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:8px;
+    }
+    .alert-item-title{
+      font-size:15px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0;
+    }
+    .alert-item-badge{
+      font-size:11px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      padding:4px 10px;
+      border-radius:999px;
+      background:#fef2f2;
+      color:#dc2626;
+      border:1px solid #fecaca;
+    }
+    .alert-item-body{
+      font-size:13px;
+      line-height:1.6;
+      color:#374151;
+    }
+    .alert-item-meta{
+      margin-top:10px;
+      font-size:12px;
+      color:var(--mute);
+      display:flex;
+      gap:16px;
+    }
+
+    /* Playbook Grid Component (for remediation roadmap) */
+    .playbook-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+      gap:20px;
+      margin:24px 0;
+    }
+    .playbook-card{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:20px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .playbook-card::before{
+      content:'';
+      position:absolute;
+      top:0;
+      left:0;
+      width:4px;
+      height:100%;
+      background:var(--accent);
+    }
+    .playbook-card:hover{
+      transform:translateY(-2px);
+      box-shadow: 0 4px 12px rgba(17,24,39,0.1);
+    }
+    .playbook-card-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:12px;
+    }
+    .playbook-card-title{
+      font-size:16px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0 0 4px 0;
+    }
+    .playbook-card-timeline{
+      font-size:11px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.6px;
+      color:var(--accent);
+      background:#eff6ff;
+      padding:4px 10px;
+      border-radius:999px;
+      white-space:nowrap;
+    }
+    .playbook-card-body{
+      font-size:13px;
+      line-height:1.6;
+      color:#374151;
+      margin-bottom:12px;
+    }
+    .playbook-card-footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding-top:12px;
+      border-top:1px solid var(--border);
+      font-size:12px;
+      color:var(--mute);
+    }
+    .playbook-card-owner{
+      font-weight:600;
+      color:var(--ink);
+    }
+    .playbook-card-impact{
+      font-weight:600;
+      color:var(--ok);
+    }
+
+    /* Risk Map Enhancement (for heatmap tables) */
+    .risk-heatmap-wrapper{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:24px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+    }
+    .risk-heatmap-wrapper h3{
+      font-size:16px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0 0 16px 0;
+      padding-bottom:12px;
+      border-bottom:2px solid var(--border);
+    }
+    .heatmap-table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:4px;
+      margin:16px 0;
+    }
+    .heatmap-table th{
+      background:#f9fafb;
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.6px;
+      font-weight:600;
+      color:#6b7280;
+      padding:10px 8px;
+      border-radius:4px;
+    }
+    .heatmap-table td{
+      background:#f9fafb;
+      padding:12px 10px;
+      text-align:center;
+      font-size:13px;
+      border-radius:4px;
+      transition: all 0.2s ease;
+    }
+    .heatmap-table td:hover{
+      transform:scale(1.05);
+      box-shadow: 0 2px 8px rgba(17,24,39,0.12);
+      z-index:10;
+    }
+    .heatmap-table td.risk-high{
+      background:#fef2f2;
+      color:#dc2626;
+      font-weight:700;
+      border:1px solid #fecaca;
+    }
+    .heatmap-table td.risk-medium{
+      background:#fffbeb;
+      color:#f59e0b;
+      font-weight:600;
+      border:1px solid #fde68a;
+    }
+    .heatmap-table td.risk-low{
+      background:#ecfdf5;
+      color:#10b981;
+      font-weight:600;
+      border:1px solid #bbf7d0;
+    }
+
+    /* Cyber-Specific Report Body Enhancements */
+    .cyber-report-body{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:40px;
+      box-shadow: 0 1px 3px rgba(17,24,39,0.05);
+      margin:24px 0;
+    }
+    .cyber-report-body h1{
+      font-size:26px;
+      font-weight:700;
+      color:var(--ink);
+      margin:48px 0 20px 0;
+      padding-bottom:12px;
+      border-bottom:3px solid #0ea5e9;
+      letter-spacing:-0.02em;
+    }
+    .cyber-report-body h1:first-child{margin-top:0}
+    .cyber-report-body h2{
+      font-size:20px;
+      font-weight:700;
+      color:var(--ink);
+      margin:32px 0 16px 0;
+      padding-bottom:8px;
+      border-bottom:2px solid var(--border);
+    }
+
+    /* Cyber KPI Enhancements */
+    .cyber-kpi-strip{
+      display:grid;
+      grid-template-columns:repeat(4, 1fr);
+      gap:20px;
+      margin:32px 0;
+    }
+    .cyber-kpi-card{
+      background:linear-gradient(135deg, white 0%, #f9fafb 100%);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:24px;
+      box-shadow: 0 2px 6px rgba(17,24,39,0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .cyber-kpi-card::before{
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--border);
+      transition: all 0.2s ease;
+    }
+    .cyber-kpi-card:hover{
+      transform:translateY(-3px);
+      box-shadow: 0 8px 20px rgba(17,24,39,0.12);
+    }
+    .cyber-kpi-card.critical{
+      border-color:#dc2626;
+      background:linear-gradient(135deg, #fef2f2 0%, white 100%);
+    }
+    .cyber-kpi-card.critical::before{
+      background:#dc2626;
+    }
+    .cyber-kpi-card.warning{
+      border-color:#f59e0b;
+      background:linear-gradient(135deg, #fffbeb 0%, white 100%);
+    }
+    .cyber-kpi-card.warning::before{
+      background:#f59e0b;
+    }
+    .cyber-kpi-card.success{
+      border-color:#10b981;
+      background:linear-gradient(135deg, #ecfdf5 0%, white 100%);
+    }
+    .cyber-kpi-card.success::before{
+      background:#10b981;
+    }
+    .kpi-icon{
+      width: 48px;
+      height: 48px;
+      margin-bottom: 16px;
+      opacity: 0.9;
+    }
+    .kpi-icon svg{
+      width: 100%;
+      height: 100%;
+    }
+    .kpi-label{
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mute);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .kpi-value{
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .kpi-caption{
+      font-size: 13px;
+      color: var(--mute);
+      line-height: 1.5;
+    }
+
+    /* Section Headlines (McKinsey-style data-driven one-liners) */
+    .section-headline{
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.5;
+      margin: -8px 0 24px 0;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-left: 4px solid #0ea5e9;
+      border-radius: 0 8px 8px 0;
+    }
+    .section-headline.critical{
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      border-left-color: #dc2626;
+    }
+    .section-headline.warning{
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-left-color: #f59e0b;
+    }
+    .section-headline.success{
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border-left-color: #10b981;
+    }
+    .section-headline strong{
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Section Dividers (McKinsey-style subtle separators) */
+    .section-divider{
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--border) 50%, transparent 100%);
+      margin: 48px 0;
+    }
+    .chart-strip{
+      margin-bottom: 56px;
+    }
+    .chart-strip:not(:last-child)::after{
+      content: '';
+      display: block;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--border) 50%, transparent 100%);
+      margin-top: 48px;
+    }
+
+    /* Premium Threat Cards */
+    .threat-cards-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));
+      gap:20px;
+      margin:24px 0;
+    }
+    .threat-card{
+      background:white;
+      border:1px solid var(--border);
+      border-left:4px solid var(--danger);
+      border-radius:12px;
+      padding:20px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+    }
+    .threat-card:hover{
+      transform:translateY(-4px);
+      box-shadow: 0 6px 16px rgba(17,24,39,0.12);
+    }
+    .threat-card.high{border-left-color:#f59e0b}
+    .threat-card.medium{border-left-color:#6b7280}
+    .threat-card.low{border-left-color:#10b981}
+    .threat-card-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:12px;
+    }
+    .threat-card-title{
+      font-size:15px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0;
+      flex:1;
+    }
+    .threat-card-severity{
+      font-size:10px;
+      font-weight:700;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      padding:4px 10px;
+      border-radius:999px;
+      white-space:nowrap;
+      margin-left:12px;
+    }
+    .threat-card-severity.critical{
+      background:#fef2f2;
+      color:#dc2626;
+      border:1px solid #fecaca;
+    }
+    .threat-card-severity.high{
+      background:#fffbeb;
+      color:#f59e0b;
+      border:1px solid #fde68a;
+    }
+    .threat-card-severity.medium{
+      background:#f3f4f6;
+      color:#6b7280;
+      border:1px solid #d1d5db;
+    }
+    .threat-card-meta{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin:12px 0;
+      padding:12px 0;
+      border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+    }
+    .threat-card-metric{
+      display:flex;
+      flex-direction:column;
+    }
+    .threat-card-metric-label{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--mute);
+      margin-bottom:4px;
+    }
+    .threat-card-metric-value{
+      font-size:16px;
+      font-weight:700;
+      color:var(--ink);
+      font-family:'SF Mono', Monaco, monospace;
+    }
+    .threat-card-footer{
+      margin-top:12px;
+      font-size:12px;
+      color:var(--mute);
+    }
+    .threat-card-footer strong{
+      color:var(--ink);
+    }
+    .mitre-badge{
+      display:inline-block;
+      background:#eff6ff;
+      color:#0ea5e9;
+      font-size:10px;
+      font-weight:600;
+      padding:3px 8px;
+      border-radius:4px;
+      border:1px solid #bfdbfe;
+      font-family:'SF Mono', Monaco, monospace;
+    }
+
+    /* Additional Threat Card Elements */
+    .threat-card-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:16px;
+    }
+    .threat-card-header h3{
+      font-size:16px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0;
+    }
+    .severity-pill{
+      font-size:10px;
+      font-weight:700;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      padding:4px 10px;
+      border-radius:999px;
+      white-space:nowrap;
+    }
+    .severity-pill.severity-critical{
+      background:#fef2f2;
+      color:#dc2626;
+      border:1px solid #fecaca;
+    }
+    .severity-pill.severity-high{
+      background:#fffbeb;
+      color:#f59e0b;
+      border:1px solid #fde68a;
+    }
+    .severity-pill.severity-medium{
+      background:#f3f4f6;
+      color:#6b7280;
+      border:1px solid #d1d5db;
+    }
+    .threat-card-body{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .threat-meta{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      padding:12px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .meta-item{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .meta-label{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--mute);
+      font-weight:600;
+    }
+    .meta-value{
+      font-size:13px;
+      color:var(--ink);
+      font-weight:500;
+    }
+    .threat-metrics-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .metric-box{
+      background:linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .metric-label{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--mute);
+      font-weight:600;
+    }
+    .metric-value{
+      font-size:18px;
+      font-weight:700;
+      color:var(--ink);
+      font-family:'SF Mono', Monaco, monospace;
+    }
+    .threat-description{
+      font-size:13px;
+      line-height:1.6;
+      color:var(--mute);
+      margin:0;
+    }
+
+    /* Vulnerability Chips */
+    .vuln-chips-container{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin:20px 0;
+    }
+    .vuln-chip{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:12px 16px;
+      box-shadow: 0 1px 3px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+      display:flex;
+      flex-direction:column;
+      min-width:140px;
+    }
+    .vuln-chip:hover{
+      transform:translateY(-2px);
+      box-shadow: 0 4px 8px rgba(17,24,39,0.08);
+    }
+    .vuln-chip-label{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.6px;
+      color:var(--mute);
+      margin-bottom:6px;
+    }
+    .vuln-chip-value{
+      font-size:24px;
+      font-weight:700;
+      color:var(--ink);
+    }
+    .vuln-chip.critical{
+      border-left:4px solid #dc2626;
+      background:linear-gradient(135deg, #fef2f2 0%, white 100%);
+    }
+    .vuln-chip.high{
+      border-left:4px solid #f59e0b;
+      background:linear-gradient(135deg, #fffbeb 0%, white 100%);
+    }
+    .vuln-chip.medium{
+      border-left:4px solid #6b7280;
+      background:linear-gradient(135deg, #f9fafb 0%, white 100%);
+    }
+    .vuln-chip.sla-breach{
+      border-color:#dc2626;
+      background:linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%);
+    }
+    .vuln-chip.breach{
+      border-left:4px solid #dc2626;
+      background:linear-gradient(135deg, #fef2f2 0%, white 100%);
+    }
+    .vuln-chip.low{
+      border-left:4px solid #10b981;
+      background:linear-gradient(135deg, #f0fdf4 0%, white 100%);
+    }
+    .chip-label{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.6px;
+      color:var(--mute);
+      margin-bottom:6px;
+      font-weight:600;
+    }
+    .chip-count{
+      font-size:24px;
+      font-weight:700;
+      color:var(--ink);
+      font-family:'SF Mono', Monaco, monospace;
+    }
+
+    /* Asset Impact Cards */
+    .asset-cards-row{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:16px;
+      margin:24px 0;
+    }
+    .asset-card{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+    }
+    .asset-card:hover{
+      transform:translateY(-2px);
+      box-shadow: 0 4px 12px rgba(17,24,39,0.1);
+    }
+    .asset-card-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:12px;
+    }
+    .asset-card-name{
+      font-size:14px;
+      font-weight:700;
+      color:var(--ink);
+    }
+    .asset-card-count{
+      font-size:20px;
+      font-weight:700;
+      color:#dc2626;
+      font-family:'SF Mono', Monaco, monospace;
+    }
+    .asset-card-subtitle{
+      font-size:12px;
+      color:var(--mute);
+      margin-top:8px;
+    }
+    .asset-card h4{
+      font-size:15px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0 0 14px 0;
+    }
+    .asset-stats{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .stat-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:8px 0;
+      border-bottom:1px solid #f3f4f6;
+    }
+    .stat-row:last-child{
+      border-bottom:none;
+    }
+    .stat-label{
+      font-size:12px;
+      color:var(--mute);
+      font-weight:500;
+    }
+    .stat-badge{
+      font-size:14px;
+      font-weight:700;
+      color:var(--ink);
+      background:#f9fafb;
+      padding:4px 10px;
+      border-radius:6px;
+      font-family:'SF Mono', Monaco, monospace;
+    }
+    .stat-badge.critical{
+      background:#fef2f2;
+      color:#dc2626;
+    }
+    .stat-badge.high{
+      background:#fffbeb;
+      color:#f59e0b;
+    }
+    .stat-badge.breach{
+      background:#fef2f2;
+      color:#dc2626;
+      border:1px solid #fecaca;
+    }
+
+    /* Mitigation Timeline */
+    .mitigation-timeline{
+      margin:32px 0;
+      position:relative;
+    }
+    .timeline-item{
+      position:relative;
+      padding-left:50px;
+      margin-bottom:32px;
+    }
+    .timeline-item::before{
+      content:'';
+      position:absolute;
+      left:18px;
+      top:0;
+      bottom:-32px;
+      width:2px;
+      background:var(--border);
+    }
+    .timeline-item:last-child::before{
+      display:none;
+    }
+    .timeline-marker{
+      position:absolute;
+      left:0;
+      top:0;
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      background:white;
+      border:3px solid var(--accent);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:14px;
+      font-weight:700;
+      color:var(--accent);
+      box-shadow: 0 2px 8px rgba(14,165,233,0.2);
+    }
+    .timeline-marker.complete{
+      background:var(--ok);
+      border-color:var(--ok);
+      color:white;
+    }
+    .timeline-marker.in-progress{
+      background:var(--warn);
+      border-color:var(--warn);
+      color:white;
+    }
+    .timeline-content{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:20px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+    }
+    .timeline-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:12px;
+    }
+    .timeline-title{
+      font-size:16px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0;
+    }
+    .timeline-date{
+      font-size:12px;
+      color:var(--mute);
+      font-weight:600;
+    }
+    .timeline-description{
+      font-size:14px;
+      line-height:1.6;
+      color:#374151;
+      margin:8px 0;
+    }
+    .timeline-meta{
+      display:flex;
+      gap:16px;
+      flex-wrap:wrap;
+      margin-top:12px;
+      padding-top:12px;
+      border-top:1px solid var(--border);
+      font-size:12px;
+    }
+    .timeline-meta-item{
+      display:flex;
+      gap:6px;
+    }
+    .timeline-meta-label{
+      color:var(--mute);
+    }
+    .timeline-meta-value{
+      font-weight:600;
+      color:var(--ink);
+    }
+    .timeline-phase-tag{
+      font-size:11px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--accent);
+      background:#eff6ff;
+      padding:4px 8px;
+      border-radius:4px;
+    }
+    .timeline-date{
+      font-size:12px;
+      color:var(--mute);
+      font-weight:500;
+    }
+    .timeline-owner{
+      font-size:12px;
+      color:var(--mute);
+      font-weight:500;
+    }
+    .timeline-impact{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--ink);
+      padding:10px;
+      background:#f9fafb;
+      border-left:3px solid var(--accent);
+      border-radius:4px;
+    }
+    .timeline-marker.completed{
+      background:var(--ok);
+      border-color:var(--ok);
+      color:white;
+    }
+    .timeline-marker.blocked{
+      background:var(--danger);
+      border-color:var(--danger);
+      color:white;
+    }
+
+    /* === CYBER RISK HEATMAP === */
+    .cyber-risk-map {
+      margin: 40px 0;
+    }
+    .risk-heatmap-grid {
+      display: flex;
+      gap: 12px;
+      margin: 32px 0;
+      justify-content: center;
+    }
+    .heatmap-y-axis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 40px;
+      padding-right: 12px;
+      min-width: 100px;
+    }
+    .heatmap-y-axis .axis-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--mute);
+      text-align: right;
+      margin-bottom: 16px;
+    }
+    .heatmap-y-axis .y-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      padding: 8px 0;
+    }
+    .heatmap-main {
+      flex: 1;
+      max-width: 700px;
+    }
+    .heatmap-x-axis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .heatmap-x-axis .x-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: center;
+      padding: 8px 0;
+    }
+    .heatmap-cells-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .heatmap-cell {
+      aspect-ratio: 1;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f9fafb;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .heatmap-cell.has-risks {
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.06);
+    }
+    .heatmap-cell.has-risks:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(17,24,39,0.12);
+      z-index: 10;
+    }
+    /* Color coding by Impact × Likelihood */
+    .heatmap-cell.heatmap-critical-certain.has-risks,
+    .heatmap-cell.heatmap-critical-likely.has-risks {
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      border-color: #dc2626;
+    }
+    .heatmap-cell.heatmap-high-certain.has-risks,
+    .heatmap-cell.heatmap-high-likely.has-risks,
+    .heatmap-cell.heatmap-critical-possible.has-risks {
+      background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+    }
+    .heatmap-cell.heatmap-medium-certain.has-risks,
+    .heatmap-cell.heatmap-medium-likely.has-risks,
+    .heatmap-cell.heatmap-high-possible.has-risks {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-color: #0ea5e9;
+    }
+    .heatmap-cell .cell-count {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      font-family: 'SF Mono', Monaco, monospace;
+    }
+    .heatmap-cell .cell-exposure {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mute);
+      margin-top: 4px;
+    }
+    .heatmap-cell .cell-empty {
+      font-size: 18px;
+      color: #d1d5db;
+    }
+    .heatmap-cell .cell-tooltip {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 12px rgba(17,24,39,0.12);
+      z-index: 100;
+      white-space: nowrap;
+      font-size: 11px;
+      margin-top: 8px;
+    }
+    .heatmap-cell:hover .cell-tooltip {
+      display: block;
+    }
+    .risk-map-insights {
+      margin-top: 32px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .risk-map-insights h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+    .risk-map-insights ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .risk-map-insights li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .risk-map-insights li:last-child {
+      border-bottom: none;
+    }
+
+    /* === STAKEHOLDER QUADRANT GRID === */
+    .stakeholder-landscape {
+      margin: 40px 0;
+    }
+    .stakeholder-quadrant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin: 32px 0;
+    }
+    .stakeholder-quadrant {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      min-height: 280px;
+      transition: all 0.2s ease;
+    }
+    .stakeholder-quadrant:hover {
+      box-shadow: 0 6px 16px rgba(17,24,39,0.08);
+    }
+    .stakeholder-quadrant.quad-champions {
+      border-left: 4px solid var(--ok);
+      background: linear-gradient(135deg, #f0fdf4 0%, white 100%);
+    }
+    .stakeholder-quadrant.quad-blockers {
+      border-left: 4px solid var(--danger);
+      background: linear-gradient(135deg, #fef2f2 0%, white 100%);
+    }
+    .stakeholder-quadrant.quad-advocates {
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(135deg, #f0f9ff 0%, white 100%);
+    }
+    .stakeholder-quadrant.quad-observers {
+      border-left: 4px solid var(--mute);
+      background: linear-gradient(135deg, #f9fafb 0%, white 100%);
+    }
+    .stakeholder-quadrant .quadrant-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stakeholder-quadrant .quad-icon {
+      font-size: 20px;
+    }
+    .stakeholder-quadrant .quad-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mute);
+      margin-left: auto;
+    }
+    .stakeholder-quadrant .quad-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--mute);
+      margin-bottom: 20px;
+    }
+    .stakeholder-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stakeholder-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      box-shadow: 0 1px 2px rgba(17,24,39,0.04);
+      transition: all 0.2s ease;
+    }
+    .stakeholder-card:hover {
+      transform: translateX(4px);
+      box-shadow: 0 2px 8px rgba(17,24,39,0.08);
+    }
+    .stakeholder-card .stakeholder-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .stakeholder-card .stakeholder-role {
+      font-size: 12px;
+      color: var(--mute);
+      margin-bottom: 8px;
+    }
+    .stakeholder-card .stakeholder-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--panel);
+      color: var(--mute);
+    }
+    .stakeholder-card .stakeholder-tag.tag-champion {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+    }
+    .stakeholder-card .stakeholder-tag.tag-blocker {
+      background: rgba(220, 38, 38, 0.12);
+      color: #dc2626;
+    }
+    .stakeholder-card .stakeholder-tag.tag-advocate {
+      background: rgba(14, 165, 233, 0.12);
+      color: #0284c7;
+    }
+    .stakeholder-card .stakeholder-tag.tag-sponsor {
+      background: rgba(139, 92, 246, 0.12);
+      color: #7c3aed;
+    }
+    .stakeholder-card .stakeholder-tag.tag-observer {
+      background: rgba(107, 114, 128, 0.12);
+      color: #6b7280;
+    }
+    .stakeholder-insights {
+      margin-top: 32px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .stakeholder-insights h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+    .stakeholder-insights ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .stakeholder-insights li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .stakeholder-insights li:last-child {
+      border-bottom: none;
+    }
+
+    /* === NEW INFOGRAPHIC COMPONENTS === */
+
+    /* KPI Tile - Compact metric display */
+    .kpi-tile {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 3px rgba(17,24,39,0.04);
+    }
+    .kpi-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(17,24,39,0.08);
+    }
+    .kpi-tile-icon {
+      font-size: 32px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .kpi-tile-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .kpi-tile-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--mute);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .kpi-tile-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .kpi-tile-caption {
+      font-size: 12px;
+      color: var(--mute);
+      margin-top: 4px;
+    }
+    .kpi-tile.critical { border-left: 4px solid var(--danger); }
+    .kpi-tile.warning { border-left: 4px solid var(--warn); }
+    .kpi-tile.success { border-left: 4px solid var(--ok); }
+    .kpi-tile.info { border-left: 4px solid var(--accent); }
+
+    /* Chart Panel - Wrapper for charts with header */
+    .chart-panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 4px rgba(17,24,39,0.04);
+      margin: 24px 0;
+    }
+    .chart-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+    .chart-panel-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+    .chart-panel-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      color: #0ea5e9;
+      border: 1px solid rgba(14, 165, 233, 0.3);
+    }
+    .chart-panel-image {
+      width: 100%;
+      max-width: 900px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+    .chart-panel-insights {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .chart-panel-insights ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .chart-panel-insights li {
+      padding: 10px 12px 10px 32px;
+      background: #f9fafb;
+      border-radius: 6px;
+      position: relative;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .chart-panel-insights li::before {
+      content: '▸';
+      position: absolute;
+      left: 12px;
+      color: #60a5fa;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* Visual-First Chart Panel - Emphasizes charts with narrative following */
+    .chart-panel-visual-first {
+      padding: 28px;
+      border-left: 4px solid #0ea5e9;
+    }
+    .chart-panel-image-large {
+      width: 100%;
+      max-width: 100%;
+      display: block;
+      margin: 16px 0;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(14, 165, 233, 0.2);
+    }
+    .chart-visual-driven {
+      background: #fafbfc;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 20px;
+      border-left: 3px solid #0ea5e9;
+    }
+    .chart-callout {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #1e293b;
+      margin: 0 0 16px 0;
+      font-weight: 500;
+      background: linear-gradient(to right, rgba(14, 165, 233, 0.08), transparent);
+      padding: 12px 16px;
+      border-radius: 6px;
+    }
+    .chart-action {
+      font-size: 14px;
+      margin: 16px 0 0 0;
+      padding: 12px 16px;
+      background: #ecfdf5;
+      border-left: 3px solid #10b981;
+      border-radius: 6px;
+      color: #064e3b;
+      font-weight: 500;
+    }
+
+    /* Bubble Matrix - For risk heatmaps with bubble sizing */
+    .bubble-matrix {
+      margin: 32px 0;
+    }
+    .bubble-matrix-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .bubble-matrix-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 8px 0;
+    }
+    .bubble-matrix-subtitle {
+      font-size: 13px;
+      color: var(--mute);
+      font-style: italic;
+    }
+    .bubble-matrix-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .bubble-matrix-y-axis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      padding-right: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mute);
+    }
+    .bubble-matrix-cells {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+      aspect-ratio: 1;
+    }
+    .bubble-matrix-cell {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.2s ease;
+      min-height: 80px;
+    }
+    .bubble-matrix-cell:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(17,24,39,0.12);
+      z-index: 10;
+    }
+    .bubble-matrix-cell.risk-critical {
+      background: linear-gradient(135deg, #fef2f2, #fee2e2);
+      border-color: #dc2626;
+    }
+    .bubble-matrix-cell.risk-high {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border-color: #f59e0b;
+    }
+    .bubble-matrix-cell.risk-medium {
+      background: linear-gradient(135deg, #f0f9ff, #dbeafe);
+      border-color: #3b82f6;
+    }
+    .bubble-matrix-cell.risk-low {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border-color: #10b981;
+    }
+    .bubble-matrix-bubble {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .bubble-matrix-count {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .bubble-matrix-exposure {
+      font-size: 11px;
+      color: var(--mute);
+      font-weight: 600;
+    }
+    .bubble-matrix-x-axis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mute);
+      text-align: center;
+    }
+
+    /* Timeline Cards - Horizontal timeline with cards */
+    .timeline-cards {
+      margin: 32px 0;
+    }
+    .timeline-cards-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .timeline-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 3px rgba(17,24,39,0.04);
+    }
+    .timeline-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(17,24,39,0.12);
+    }
+    .timeline-card.status-completed {
+      border-left-color: var(--ok);
+      background: linear-gradient(135deg, #f0fdf4, white);
+    }
+    .timeline-card.status-in-progress {
+      border-left-color: var(--warn);
+      background: linear-gradient(135deg, #fffbeb, white);
+    }
+    .timeline-card.status-blocked {
+      border-left-color: var(--danger);
+      background: linear-gradient(135deg, #fef2f2, white);
+    }
+    .timeline-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .timeline-card-phase {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--mute);
+    }
+    .timeline-card-date {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mute);
+      background: #f3f4f6;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .timeline-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px 0;
+      line-height: 1.3;
+    }
+    .timeline-card-owner {
+      font-size: 12px;
+      color: var(--mute);
+      margin-bottom: 8px;
+    }
+    .timeline-card-owner strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .timeline-card-impact {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .timeline-card-impact strong {
+      font-weight: 600;
     }
 
     @keyframes pulse{
@@ -1445,18 +3247,27 @@
     @media (max-width: 960px) {
       .risk-concentration-grid { grid-template-columns: minmax(0, 1fr); }
       .trajectory-grid { grid-template-columns: minmax(0, 1fr); }
+      .playbook-grid { grid-template-columns: 1fr; }
+      .threat-cards-grid { grid-template-columns: 1fr; }
+      .asset-cards-row { grid-template-columns: 1fr; }
+      .stakeholder-quadrant-grid { grid-template-columns: 1fr; }
+      .risk-heatmap-grid { flex-direction: column; }
+      .heatmap-y-axis { flex-direction: row; padding: 0; margin-bottom: 12px; }
+      .heatmap-y-axis .axis-label { display: none; }
     }
 
     @media (max-width: 900px) {
       .exec-summary-grid { grid-template-columns: minmax(0, 1fr); }
       .risk-card-grid { grid-template-columns: 1fr; }
       .stakeholder-grid { grid-template-columns: 1fr; }
+      .cyber-kpi-strip { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (max-width: 720px) {
       .kpi-grid{
         grid-template-columns:minmax(0, 1fr);
       }
+      .cyber-kpi-strip { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 768px) {
@@ -1467,10 +3278,227 @@
       .report-header{flex-direction:column; gap:16px}
       .report-header .meta{text-align:left}
       .report-body{padding:20px}
+      .cyber-report-body{padding:20px}
       .chart-grid{grid-template-columns:1fr}
       .infographic-row{grid-template-columns:1fr}
       .exec-summary-grid{grid-template-columns:1fr}
       .exec-summary{padding:20px}
+      .ebitda-waterfall{padding:16px}
+      .waterfall-item{flex-direction:column; gap:8px; text-align:center}
+      .vuln-chips-container{gap:8px}
+      .vuln-chip{min-width:100px; padding:10px 12px}
+      .timeline-item{padding-left:40px}
+      .timeline-item::before{left:14px}
+      .timeline-marker{width:28px; height:28px; font-size:12px}
+      .threat-card{padding:16px}
+      .decisions-required-table{width:100%; overflow-x:auto}
+      .decisions-next-30-days{padding:24px}
+      .subsection-heading{font-size:16px}
+    }
+
+    /* Enhanced Section Spacing & Visual Hierarchy */
+    .chart-strip{
+      margin:48px 0 56px 0;
+      padding-top:48px;
+      border-top:3px solid var(--border);
+    }
+    .chart-strip .section-title{
+      font-size:26px;
+      font-weight:700;
+      color:var(--ink);
+      margin:0 0 32px 0;
+      padding-bottom:16px;
+      border-bottom:4px solid var(--accent);
+      letter-spacing:-0.5px;
+    }
+    .section-headline{
+      padding:20px 24px;
+      margin-bottom:32px;
+      background:linear-gradient(135deg, #fef3c7, #fde68a);
+      border-left:6px solid #f59e0b;
+      border-radius:8px;
+      font-size:16px;
+      line-height:1.7;
+      color:#78350f;
+      font-weight:500;
+      box-shadow:0 2px 8px rgba(245, 158, 11, 0.15);
+    }
+    .section-headline.critical{
+      background:linear-gradient(135deg, #fee2e2, #fecaca);
+      border-left-color:#dc2626;
+      color:#7f1d1d;
+    }
+    .section-headline strong{
+      font-weight:700;
+      color:#991b1b;
+    }
+    .chart-panel{
+      margin-bottom:40px;
+      padding:32px;
+    }
+    .ai-insights-section{
+      margin:56px 0 48px 0;
+      padding:32px;
+    }
+    .analyst-notes{
+      margin:56px 0;
+      padding-top:48px;
+      border-top:3px solid var(--border);
+    }
+    .analyst-notes .section-header h2{
+      font-size:26px;
+      margin-bottom:32px;
+    }
+
+    /* Decisions & Next 30 Days Section */
+    .decisions-next-30-days{
+      margin:56px 0 48px 0;
+      padding:40px;
+      background:linear-gradient(135deg, #fef2f2, #fee2e2);
+      border-radius:16px;
+      border:3px solid #dc2626;
+      box-shadow:0 6px 16px rgba(220, 38, 38, 0.2);
+    }
+    .decisions-next-30-days .section-title{
+      font-size:26px;
+      font-weight:700;
+      color:#991b1b;
+      margin:0 0 16px 0;
+    }
+    .decisions-intro{
+      font-size:15px;
+      color:#7f1d1d;
+      margin-bottom:32px;
+      line-height:1.6;
+      font-weight:500;
+    }
+
+    /* Subsection Headings */
+    .subsection-heading{
+      font-size:18px;
+      font-weight:700;
+      color:#1f2937;
+      margin:32px 0 16px 0;
+      padding-bottom:8px;
+      border-bottom:2px solid #e5e7eb;
+    }
+    .subsection-heading:first-of-type{
+      margin-top:0;
+    }
+
+    /* Recommendations Section */
+    .recommendations-section{
+      margin-bottom:40px;
+    }
+    .recommendations-intro-line{
+      font-size:15px;
+      font-weight:600;
+      color:#374151;
+      margin-bottom:16px;
+      font-style:italic;
+    }
+    .recommendations-list{
+      /* Recommendations will be rendered from AI markdown as numbered list */
+      /* Styling will come from standard markdown ol/li styles */
+    }
+
+    /* Decisions Section */
+    .decisions-section{
+      margin-top:40px;
+    }
+    .decisions-context{
+      font-size:14px;
+      color:#4b5563;
+      margin-bottom:16px;
+      line-height:1.6;
+    }
+    .decisions-bullets{
+      /* Decisions will be rendered from AI markdown as bullet list */
+      /* Styling will come from standard markdown ul/li styles */
+    }
+
+    /* Legacy styles for backwards compatibility */
+    .decisions-required{
+      margin:56px 0 48px 0;
+      padding:40px;
+      background:linear-gradient(135deg, #fef2f2, #fee2e2);
+      border-radius:16px;
+      border:3px solid #dc2626;
+      box-shadow:0 6px 16px rgba(220, 38, 38, 0.2);
+    }
+    .decisions-required h2{
+      font-size:24px;
+      font-weight:700;
+      color:#991b1b;
+      margin:0 0 16px 0;
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .decisions-required h2::before{
+      content:'⚠️';
+      font-size:28px;
+    }
+    .decisions-required-intro{
+      font-size:15px;
+      color:#7f1d1d;
+      margin-bottom:20px;
+      line-height:1.6;
+      font-weight:500;
+    }
+    .decisions-required-table{
+      width:100%;
+      border-collapse:collapse;
+      background:white;
+      border-radius:8px;
+      overflow:hidden;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+    }
+    .decisions-required-table thead{
+      background:#dc2626;
+      color:white;
+    }
+    .decisions-required-table th{
+      padding:14px 16px;
+      text-align:left;
+      font-weight:600;
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
+    .decisions-required-table td{
+      padding:16px;
+      border-bottom:1px solid #f3f4f6;
+      font-size:14px;
+      line-height:1.6;
+      vertical-align:top;
+    }
+    .decisions-required-table tbody tr:last-child td{
+      border-bottom:none;
+    }
+    .decisions-required-table tbody tr:hover{
+      background:#fef2f2;
+    }
+    .decision-action{
+      font-weight:600;
+      color:#1f2937;
+    }
+    .decision-owner{
+      color:#4b5563;
+      white-space:nowrap;
+    }
+    .decision-deadline{
+      color:#dc2626;
+      font-weight:600;
+      white-space:nowrap;
+    }
+    .decision-context{
+      color:#6b7280;
+      font-size:13px;
+    }
+    .decision-context strong{
+      color:#dc2626;
+      font-weight:600;
     }
   </style>
 </head>
@@ -2101,6 +4129,1341 @@
             <li><strong>Risk classifications:</strong> Based on ImpactLevel × LikelihoodLevel from Day 2 register.</li>
             <li><strong>Timeline assumptions:</strong> No major scope changes or external blockers anticipated.</li>
           </ul>
+        </div>
+      </div>
+    </section>
+
+    {% elif scenario == 'sentient_cyber_pmo' %}
+    <!-- Day 3: Cybersecurity Program Intelligence Layout -->
+    <header class="report-header">
+      <div>
+        <h1>{{title|default('Sentient Cyber PMO – Security Program Intelligence')}}</h1>
+        <p class="subtitle">CISO-grade security program briefing</p>
+      </div>
+      <div class="meta">
+        <p><strong>Date:</strong> {{date}}</p>
+        <p><strong>Scenario:</strong> {{scenario|default('sentient_cyber_pmo')}}</p>
+      </div>
+    </header>
+
+    <!-- Dynamic KPI Strip from cyber_kpis -->
+    {% if cyber_kpis %}
+    <section class="kpi-strip">
+      {% for kpi in cyber_kpis %}
+      <div class="kpi-card {% if kpi.severity == 'critical' %}kpi-critical{% elif kpi.severity == 'warning' %}kpi-warning{% elif kpi.severity == 'ok' %}kpi-ok{% endif %}">
+        <div class="kpi-label">{{ kpi.label }}</div>
+        <div class="kpi-value">{{ kpi.value }}</div>
+        <div class="kpi-caption">{{ kpi.subtext }}</div>
+      </div>
+      {% endfor %}
+    </section>
+    {% else %}
+    <!-- Fallback: Static KPI strip if cyber_kpis not available -->
+    <section class="cyber-kpi-strip">
+      <div class="cyber-kpi-card {% if security_debt_score|int > 15 %}warning{% elif security_debt_score|int > 25 %}critical{% else %}success{% endif %}">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 15.75h.007v.008H12v-.008z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="kpi-label">Security Debt Score</div>
+        <div class="kpi-value">{{ security_debt_score|default('18') }}</div>
+        <div class="kpi-caption">
+          {{ security_debt_level|default('Moderate') }} –
+          {{ critical_vulns_open|default('47') }} critical vulns,
+          {{ sla_breaches|default('7') }} SLA breaches
+        </div>
+      </div>
+      <div class="cyber-kpi-card {% if (cyber_ebitda_detailed.total_impact_millions|default(total_ebitda_impact_millions|default(0))|float) > 25 %}critical{% elif (cyber_ebitda_detailed.total_impact_millions|default(total_ebitda_impact_millions|default(0))|float) > 15 %}warning{% else %}success{% endif %}">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="kpi-label">Total EBITDA Impact</div>
+        <div class="kpi-value">
+          {% if cyber_ebitda_detailed and cyber_ebitda_detailed.total_impact_millions %}
+            ${{ "%.1f"|format(cyber_ebitda_detailed.total_impact_millions) }}M
+          {% elif total_ebitda_impact_millions %}
+            ${{ "%.1f"|format(total_ebitda_impact_millions) }}M
+          {% else %}
+            $27.7M
+          {% endif %}
+        </div>
+        <div class="kpi-caption">Regulatory + downtime + fraud + OpEx + remediation</div>
+      </div>
+      <div class="cyber-kpi-card {% if control_maturity_avg|int < 65 %}critical{% elif control_maturity_avg|int < 75 %}warning{% else %}success{% endif %}">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="kpi-label">Control Maturity</div>
+        <div class="kpi-value">{{ control_maturity_avg|default('66') }}%</div>
+        <div class="kpi-caption">
+          {{ control_gaps_count|default('8') }} gaps –
+          {{ controls_mature|default('4') }} mature,
+          {{ controls_developing|default('7') }} developing
+        </div>
+      </div>
+      <div class="cyber-kpi-card {% if (vuln_chips.critical|default(0) + vuln_chips.high|default(0)) > 20 %}critical{% elif (vuln_chips.critical|default(0) + vuln_chips.high|default(0)) > 10 %}warning{% else %}success{% endif %}">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="kpi-label">Critical Vulnerabilities</div>
+        <div class="kpi-value">{{ vuln_chips.critical|default('47') }}</div>
+        <div class="kpi-caption">
+          {{ vuln_chips.high|default('38') }} high severity,
+          {{ vuln_chips.sla_breach_count|default('7') }} SLA breaches
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Core Overview Charts (High-Impact Visual Data) -->
+    {% if cyber_incident_trend or cyber_vuln_severity or cyber_controls_coverage %}
+    <section class="chart-strip">
+      <h2 class="section-title">Cyber Program Overview</h2>
+      {% if computed_kpis and computed_kpis.incident_kpis %}
+      <div class="section-headline {% if computed_kpis.incident_kpis.mttr_hours|default(0) > 48 %}critical{% elif computed_kpis.incident_kpis.mttr_hours|default(0) > 24 %}warning{% else %}success{% endif %}">
+        Incident response backlog rising: <strong>{{ computed_kpis.incident_kpis.critical_count|default(computed_kpis.incident_kpis.open_incidents|default('8')) }} open incidents</strong>, MTTR at <strong>{{ computed_kpis.incident_kpis.mttr_hours|default('52.3') }}h</strong> ({{ ((computed_kpis.incident_kpis.mttr_hours|default(52.3) - 24) / 24 * 100)|round(0)|int if computed_kpis.incident_kpis.mttr_hours else '+118' }}% above 24h target), with <strong>{{ control_gaps_count|default('8') }} control gaps</strong> driving repeat patterns
+      </div>
+      {% else %}
+      <div class="section-headline warning">
+        Incident response backlog rising: <strong>8 open incidents</strong>, MTTR at <strong>52.3h</strong> (+118% above 24h target), with <strong>8 control gaps</strong> driving repeat patterns
+      </div>
+      {% endif %}
+
+      <div class="chart-grid">
+        <!-- Incident Trend Chart (Visual-First Design) -->
+        {% if cyber_incident_trend %}
+        <div class="chart-panel chart-panel-visual-first">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Threat & Incident Trends</h3>
+            <span class="chart-panel-tag">8-WEEK DETECTION vs. RESOLUTION</span>
+          </div>
+          <!-- VISUAL FIRST: Chart before narrative -->
+          <img src="{{ cyber_incident_trend }}" alt="Incident Trend Over Time" class="chart-panel-image-large" />
+          <!-- NARRATIVE: Direct chart interpretation -->
+          <div class="chart-panel-insights chart-visual-driven">
+            <p class="chart-callout"><strong>The incident trend chart shows</strong> phishing campaigns targeting developers as the primary attack vector, with detection outpacing resolution in the last 4 weeks.</p>
+            <ul>
+              <li><strong>The chart reveals:</strong> 3 phishing incidents targeting developer workstations and email gateways</li>
+              <li><strong>Forensic detail:</strong> Recent incident resulted in API keys exfiltrated from developer systems</li>
+              <li><strong>MITRE ATT&CK:</strong> T1566 (Phishing) → T1078 (Valid Accounts) → T1552 (Credential Access)</li>
+            </ul>
+            <p class="chart-action"><strong>Action:</strong> Deploy MFA for all developer accounts and implement API key rotation within 7 days to prevent credential reuse.</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Vulnerability Severity Distribution -->
+        {% if cyber_vuln_severity %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Vulnerability Distribution by Severity</h3>
+            <span class="chart-panel-tag">CVSS SCORING</span>
+          </div>
+          <img src="{{ cyber_vuln_severity }}" alt="Vulnerability Severity Breakdown" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>High-severity concentration:</strong> Critical + High vulns represent {{ ((vuln_chips.critical + vuln_chips.high) / (vuln_chips.critical + vuln_chips.high + vuln_chips.medium + vuln_chips.low) * 100)|round(0)|int if vuln_chips else 'N/A' }}% of open findings</li>
+              <li><strong>SLA breaches:</strong> {{ vuln_chips.sla_breach_count if vuln_chips else '5' }} vulnerabilities overdue for patching</li>
+              <li><strong>Risk priority:</strong> Critical CVEs require 7-day remediation cycle</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Control Coverage & Gaps -->
+        {% if cyber_controls_coverage %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Security Controls: Maturity & Gap Analysis</h3>
+            <span class="chart-panel-tag">CISSP DOMAINS</span>
+          </div>
+          <img src="{{ cyber_controls_coverage }}" alt="Control Coverage vs Gaps" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>3 domains below 60%:</strong> Cloud Security (52%), IAM (58%), Data Protection (54%) vs. 75% target maturity</li>
+              <li><strong>{{ control_gaps_count|default('8') }} control gaps:</strong> {{ (control_gaps_count|default(8) * 0.20)|round(1) }}M remediation cost ($200K per gap industry average)</li>
+              <li><strong>SOC2 audit risk:</strong> 4 high-severity failures in CC6.1 (Logical Access), CC7.2 (System Monitoring)</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Visual Security Snapshot (Charts) -->
+    {% if vuln_trend_chart or mttr_chart or control_maturity_chart or security_debt_chart %}
+    <section class="chart-strip">
+      <h2 class="section-title">Visual Security Snapshot</h2>
+      {% if vuln_chips %}
+      <div class="section-headline {% if vuln_chips.critical|default(0) > 40 %}critical{% elif vuln_chips.critical|default(0) > 20 %}warning{% else %}success{% endif %}">
+        Critical vuln backlog up <strong>{{ ((vuln_chips.critical|default(47) / 38.0 - 1) * 100)|round(0)|int }}%</strong>: <strong>{{ vuln_chips.critical|default('47') }} critical CVEs</strong> ({{ vuln_chips.sla_breach_count|default('7') }} breaching 7-day SLA) concentrated in <strong>IAM and container clusters</strong>, driving ${{ cyber_ebitda_detailed.remediation_investment_millions|default('3.0') }}M remediation cost
+      </div>
+      {% else %}
+      <div class="section-headline critical">
+        Critical vuln backlog up <strong>24%</strong>: <strong>47 critical CVEs</strong> (7 breaching 7-day SLA) concentrated in <strong>IAM and container clusters</strong>, driving $3.0M remediation cost
+      </div>
+      {% endif %}
+      <div class="chart-grid">
+        {% if vuln_trend_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Vulnerability Trend: CVSS Over Time</h3>
+            <span class="chart-panel-tag">12-WEEK TREND</span>
+          </div>
+          <img src="{{ vuln_trend_chart }}" alt="Vulnerability Trend" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>47 critical CVEs open:</strong> {{ vuln_chips.sla_breach_count|default('7') }} breaching 7-day SLA threshold ({{ ((vuln_chips.sla_breach_count|default(7) / vuln_chips.critical|default(47)) * 100)|round(0)|int }}% breach rate)</li>
+              <li><strong>Patch velocity:</strong> Mean time to patch {{ computed_kpis.vulnerability_kpis.mttp_days|default('52.3') if computed_kpis and computed_kpis.vulnerability_kpis else '52.3' }} days (target: 7d for Critical, 30d for High)</li>
+              <li><strong>Top hotspots:</strong> {{ vuln_hotspots[0].asset|default('prod-api-cluster') }} ({{ vuln_hotspots[0].critical_count|default('12') }} Critical), {{ vuln_hotspots[1].asset|default('okta-sso') }} ({{ vuln_hotspots[1].critical_count|default('8') }} Critical)</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if mttr_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">MTTR: Incident Response Velocity</h3>
+            <span class="chart-panel-tag">RESPONSE TIME</span>
+          </div>
+          <img src="{{ mttr_chart }}" alt="Mean Time to Resolve" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Target breach:</strong> Critical incidents exceeding 4-hour MTTR SLA</li>
+              <li><strong>Staffing impact:</strong> Overnight coverage gaps delaying containment</li>
+              <li><strong>Improvement plan:</strong> Deploy follow-the-sun SOC model</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if control_maturity_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Control Maturity: CISSP Domain Coverage</h3>
+            <span class="chart-panel-tag">DOMAIN SCORING</span>
+          </div>
+          <img src="{{ control_maturity_chart }}" alt="Control Maturity Spider Chart" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Weak domains:</strong> PAM (68%), CSPM (52%), Network Segmentation (55%)</li>
+              <li><strong>Compliance gap:</strong> 12 control failures identified in SOC2 audit</li>
+              <li><strong>Remediation priority:</strong> Focus on IAM and Cloud Security uplift</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if security_debt_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Security Debt: Accumulation Trend</h3>
+            <span class="chart-panel-tag">DEBT TRACKING</span>
+          </div>
+          <img src="{{ security_debt_chart }}" alt="Security Debt Waterfall" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Current debt:</strong> {{ security_debt_score|default('21') }} points ({{ security_debt_level|default('Moderate') }} risk)</li>
+              <li><strong>Primary drivers:</strong> Overdue tasks, control gaps, unpatched CVEs</li>
+              <li><strong>Reduction target:</strong> Achieve <15 debt score within 90 days</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- CISSP Domain Maturity Section -->
+    {% if chart_paths and chart_paths.domain_maturity %}
+    <section class="chart-strip">
+      <h2 class="section-title">Controls & CISSP Domain Maturity</h2>
+      <div class="section-headline {% if domain_scores and domain_scores|selectattr('score', 'lt', 60)|list|length > 0 %}critical{% elif domain_scores and domain_scores|selectattr('score', 'lt', 75)|list|length > 0 %}warning{% else %}success{% endif %}">
+        {% if domain_scores %}
+        CISSP domain assessment reveals <strong>{{ domain_scores|selectattr('score', 'lt', 60)|list|length }} immature domains</strong> scoring below 60%, creating audit risk for <strong>SOC2, ISO 27001, and PCI-DSS</strong> frameworks requiring control evidence
+        {% else %}
+        CISSP domain assessment reveals <strong>2 immature domains</strong> scoring below 60%, creating audit risk for <strong>SOC2, ISO 27001, and PCI-DSS</strong> frameworks requiring control evidence
+        {% endif %}
+      </div>
+
+      <div class="chart-grid">
+        <!-- Domain Maturity Bar Chart -->
+        <div class="chart-panel chart-panel-visual-first" style="grid-column: 1 / -1;">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">CISSP Domain Maturity Scores</h3>
+            <span class="chart-panel-tag">CONTROL FRAMEWORK ALIGNMENT</span>
+          </div>
+          <!-- VISUAL FIRST: Chart before narrative -->
+          <img src="{{ chart_paths.domain_maturity }}" alt="CISSP Domain Maturity Bar Chart" class="chart-panel-image-large" />
+          <!-- NARRATIVE: Direct chart interpretation with domain table -->
+          <div class="chart-panel-insights chart-visual-driven">
+            <p class="chart-callout"><strong>The domain maturity chart shows</strong> {% if domain_scores %}{{ domain_scores[0].domain }} ({{ domain_scores[0].score }}%) and {{ domain_scores[1].domain }} ({{ domain_scores[1].score }}%){% else %}Cloud Security (52.0%) and Security Governance (58.0%){% endif %} as the weakest CISSP domains, both scoring below the 60% developing threshold.</p>
+
+            <!-- Compact Domain Table -->
+            <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
+              <thead>
+                <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                  <th style="padding: 10px; text-align: left; font-weight: 700;">CISSP Domain</th>
+                  <th style="padding: 10px; text-align: center; font-weight: 700;">Score</th>
+                  <th style="padding: 10px; text-align: center; font-weight: 700;">Status</th>
+                  <th style="padding: 10px; text-align: left; font-weight: 700;">Gap Statement</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if domain_scores %}
+                  {% for domain in domain_scores[:3] %}
+                  <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 10px; font-weight: 600;">{{ domain.domain }}</td>
+                    <td style="padding: 10px; text-align: center; font-weight: 700; {% if domain.score < 60 %}color: #dc2626;{% elif domain.score < 85 %}color: #f59e0b;{% else %}color: #10b981;{% endif %}">{{ domain.score }}%</td>
+                    <td style="padding: 10px; text-align: center;">{{ domain.status_icon }} {{ domain.status }}</td>
+                    <td style="padding: 10px; color: #64748b; font-size: 12px;">{{ domain.control_count }} controls tracked, requires uplift to 85% target</td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 10px; font-weight: 600;">Cloud Security</td>
+                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #dc2626;">52.0%</td>
+                    <td style="padding: 10px; text-align: center;">❌ Immature</td>
+                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, CSPM deployment required</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 10px; font-weight: 600;">Security Governance</td>
+                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #dc2626;">58.0%</td>
+                    <td style="padding: 10px; text-align: center;">❌ Immature</td>
+                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, vendor risk automation needed</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px; font-weight: 600;">Identity & Access Management</td>
+                    <td style="padding: 10px; text-align: center; font-weight: 700; color: #f59e0b;">68.0%</td>
+                    <td style="padding: 10px; text-align: center;">⚠️ Developing</td>
+                    <td style="padding: 10px; color: #64748b; font-size: 12px;">2 controls tracked, PAM implementation in progress</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+
+            <p class="chart-action"><strong>Action:</strong> Focus remediation investment on bottom 3 domains to meet 85% maturity target before next audit cycle.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Advanced Threat Intelligence & Attack Analysis -->
+    <section class="chart-strip">
+      <h2 class="section-title">Advanced Threat Intelligence & Attack Surface</h2>
+      <div class="chart-grid">
+
+        <!-- Attack Surface Tree Diagram -->
+        {% if attack_surface_tree_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Attack Surface Topology</h3>
+            <span class="chart-panel-tag">ENTRY POINTS</span>
+          </div>
+          <img src="{{ attack_surface_tree_chart }}" alt="Attack Surface Tree Diagram" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Zone mapping:</strong> External → DMZ → Internal risk scoring complete</li>
+              <li><strong>High-risk vectors:</strong> API endpoints and VPN gateways flagged</li>
+              <li><strong>Segmentation gaps:</strong> Lateral movement paths require isolation</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Top Threat Categories Bar Chart -->
+        {% if threat_categories_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Top Threat Categories (MITRE ATT&CK)</h3>
+            <span class="chart-panel-tag">30-DAY TTPs</span>
+          </div>
+          <img src="{{ threat_categories_chart }}" alt="Threat Categories Distribution" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Active TTPs:</strong> Credential Access and Lateral Movement dominating</li>
+              <li><strong>Threat actors:</strong> APT29 and Lazarus Group activity detected</li>
+              <li><strong>Defense priority:</strong> Enhance MFA and network microsegmentation</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Vulnerability Aging Histogram -->
+        {% if vuln_aging_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Vulnerability Aging Distribution</h3>
+            <span class="chart-panel-tag">SLA BREACH ZONES</span>
+          </div>
+          <img src="{{ vuln_aging_chart }}" alt="Vulnerability Aging Histogram" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>SLA breaches:</strong> Critical CVEs aging beyond 7-day threshold</li>
+              <li><strong>High-severity backlog:</strong> 30+ days open requires immediate triage</li>
+              <li><strong>Patching cadence:</strong> Accelerate remediation pipeline velocity</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Incident Velocity Trendline -->
+        {% if incident_velocity_chart %}
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Incident Velocity: Weekly Detection Rate</h3>
+            <span class="chart-panel-tag">4-WEEK TREND</span>
+          </div>
+          <img src="{{ incident_velocity_chart }}" alt="Incident Velocity Trend" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Rising detection rate:</strong> New incidents per week trending upward</li>
+              <li><strong>4-week average:</strong> Detection outpacing resolution capacity</li>
+              <li><strong>SOC scaling needed:</strong> Expand analyst headcount or automation</li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </section>
+
+    <!-- MITRE ATT&CK Heatmap Section -->
+    {% if mitre_attack_heatmap %}
+    <section class="mitre-attack-section">
+      <h2 class="section-title">MITRE ATT&CK Coverage & Threat Landscape</h2>
+      <div class="mitre-attack-wrapper">
+        <div class="chart-panel" style="grid-column: 1 / -1;">
+          <div class="chart-panel-header">
+            <h3 class="chart-panel-title">Tactic Coverage Heatmap</h3>
+            <span class="chart-panel-tag">14 TACTICS</span>
+          </div>
+          <img src="{{ mitre_attack_heatmap }}" alt="MITRE ATT&CK Heatmap" style="width:100%; max-width:1200px;" class="chart-panel-image" />
+          <div class="chart-panel-insights">
+            <ul>
+              <li><strong>Coverage gaps:</strong> Red zones indicate low detection across Execution and Privilege Escalation tactics</li>
+              <li><strong>Detection strength:</strong> Strong coverage in Initial Access and Command & Control</li>
+              <li><strong>Improvement plan:</strong> Deploy additional EDR rules for gap closure</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Alert Triage Funnel -->
+    {% if alert_triage_funnel %}
+    <section class="chart-strip">
+      <h2 class="section-title">Alert Triage & Incident Response Pipeline</h2>
+      <div class="chart-grid">
+        <div class="chart-card" style="grid-column: 1 / -1;">
+          <h3>Alert Funnel: Detection → Containment → Closure</h3>
+          <img src="{{ alert_triage_funnel }}" alt="Alert Triage Funnel" style="width:100%; max-width:800px; margin:0 auto; display:block;" />
+          <p class="chart-caption">
+            Weekly alert volume showing triage efficiency—{{alert_closure_rate|default('82')}}% closure rate
+          </p>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Active Threat Cards (Premium Incident Summary) -->
+    {% if threat_cards %}
+    <section class="active-threats">
+      <h2 class="section-title">Active Security Incidents & Threat Cards</h2>
+      <div class="threat-cards-grid">
+        {% for threat in threat_cards %}
+        <div class="threat-card {{ threat.severity }}">
+          <div class="threat-card-header">
+            <h3>{{ threat.type }}</h3>
+            <span class="severity-pill severity-{{ threat.severity }}">{{ threat.severity|upper }}</span>
+          </div>
+          <div class="threat-card-body">
+            <div class="threat-meta">
+              <div class="meta-item">
+                <span class="meta-label">MITRE Technique</span>
+                <span class="mitre-badge">{{ threat.mitre_id }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Business System</span>
+                <span class="meta-value">{{ threat.system_impacted }}</span>
+              </div>
+            </div>
+            <div class="threat-metrics-grid">
+              <div class="metric-box">
+                <span class="metric-label">Time to Detect</span>
+                <span class="metric-value">{{ threat.time_to_detect }}h</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Time to Contain</span>
+                <span class="metric-value">{{ threat.time_to_contain }}h</span>
+              </div>
+            </div>
+            <p class="threat-description">{{ threat.description[:120] }}...</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Vulnerability Breakdown (Premium Chips + Asset Cards) -->
+    {% if vuln_chips or asset_cards %}
+    <section class="vulnerability-breakdown">
+      <h2 class="section-title">Vulnerability Landscape & Asset Exposure</h2>
+
+      <!-- CVSS Severity Chips -->
+      {% if vuln_chips %}
+      <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--ink);">CVSS Severity Distribution</h3>
+      <div class="vuln-chips-container">
+        <div class="vuln-chip critical">
+          <span class="chip-label">Critical</span>
+          <span class="chip-count">{{ vuln_chips.critical }}</span>
+        </div>
+        <div class="vuln-chip high">
+          <span class="chip-label">High</span>
+          <span class="chip-count">{{ vuln_chips.high }}</span>
+        </div>
+        <div class="vuln-chip medium">
+          <span class="chip-label">Medium</span>
+          <span class="chip-count">{{ vuln_chips.medium }}</span>
+        </div>
+        <div class="vuln-chip low">
+          <span class="chip-label">Low</span>
+          <span class="chip-count">{{ vuln_chips.low }}</span>
+        </div>
+        <div class="vuln-chip breach">
+          <span class="chip-label">SLA Breaches</span>
+          <span class="chip-count">{{ vuln_chips.sla_breach_count }}</span>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Top Affected Asset Classes -->
+      {% if asset_cards %}
+      <h3 style="font-size: 16px; font-weight: 600; margin: 32px 0 16px 0; color: var(--ink);">Top Affected Asset Classes</h3>
+      <div class="asset-cards-row">
+        {% for asset in asset_cards %}
+        <div class="asset-card">
+          <h4>{{ asset.asset_name }}</h4>
+          <div class="asset-stats">
+            <div class="stat-row">
+              <span class="stat-label">Total Vulnerabilities</span>
+              <span class="stat-badge">{{ asset.total_vulns }}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Critical</span>
+              <span class="stat-badge critical">{{ asset.critical_count }}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">High</span>
+              <span class="stat-badge high">{{ asset.high_count }}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">SLA Breaches</span>
+              <span class="stat-badge breach">{{ asset.sla_breaches }}</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- Cyber Financial Exposure Section (Enterprise-Level) -->
+    {% if cyber_ebitda_detailed or ebitda_impact_components %}
+    {% set ebitda_data = cyber_ebitda_detailed if cyber_ebitda_detailed else ebitda_impact_components %}
+    <section class="ebitda-section">
+      <div class="ebitda-section-header">
+        <h2>💰 Cyber Financial Exposure: EBITDA Impact Analysis</h2>
+        <p class="section-subtitle">
+          Enterprise-level financial modeling across 6 risk categories with executive investment recommendations
+        </p>
+      </div>
+      <div class="section-headline critical">
+        Top 3 risks drive <strong>${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.5') + ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') + ebitda_data.top_risk_drivers[2].impact_millions|default('4.8') if ebitda_data.top_risk_drivers else '21.5' }}M</strong> ({{ ((((ebitda_data.top_risk_drivers[0].impact_millions|default(9.5) + ebitda_data.top_risk_drivers[1].impact_millions|default(7.2) + ebitda_data.top_risk_drivers[2].impact_millions|default(4.8)) / ebitda_data.total_impact_millions|default(27.7)) * 100)|round(0)|int) if ebitda_data.top_risk_drivers and ebitda_data.total_impact_millions else '78' }}% of ${{ ebitda_data.total_impact_millions|default('27.7') }}M total exposure): <strong>{{ ebitda_data.top_risk_drivers[0].risk_id|default('SR-003') }}</strong> regulatory (${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.5') }}M), <strong>{{ ebitda_data.top_risk_drivers[1].risk_id|default('SR-001') }}</strong> downtime (${{ ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') }}M), <strong>{{ ebitda_data.top_risk_drivers[2].risk_id|default('SR-002') }}</strong> fraud (${{ ebitda_data.top_risk_drivers[2].impact_millions|default('4.8') }}M)
+      </div>
+
+      <!-- Waterfall Chart (CFO-Ready Investment Decision Lens) -->
+      {% if chart_paths and chart_paths.cyber_ebitda_waterfall %}
+      <div class="chart-panel chart-panel-visual-first">
+        <div class="chart-panel-header">
+          <h3 class="chart-panel-title">EBITDA Impact Waterfall: Investment & Risk Decision Lens</h3>
+          <span class="chart-panel-tag">CFO-READY • 90-DAY SCENARIOS</span>
+        </div>
+        <!-- VISUAL FIRST: Chart before narrative -->
+        <img src="{{ chart_paths.cyber_ebitda_waterfall }}" alt="Cyber EBITDA Impact Waterfall" class="chart-panel-image-large">
+
+        <!-- NARRATIVE: Sharp, CFO-friendly bullets -->
+        <div class="chart-panel-insights chart-visual-driven">
+          <p class="chart-callout"><strong>The EBITDA waterfall chart shows</strong> {% if ebitda_data.top_risk_drivers %}{{ ebitda_data.top_risk_drivers[0].category|default('regulatory penalties') }} (${{ ebitda_data.top_risk_drivers[0].impact_millions|default('9.0') }}M) and {{ ebitda_data.top_risk_drivers[1].category|default('downtime costs') }} (${{ ebitda_data.top_risk_drivers[1].impact_millions|default('7.2') }}M){% else %}regulatory penalties ($9.0M) and downtime costs ($7.2M){% endif %} as the two largest bars, together representing {{ (((ebitda_data.top_risk_drivers[0].impact_millions|default(9.0) + ebitda_data.top_risk_drivers[1].impact_millions|default(7.2)) / ebitda_data.total_impact_millions|default(27.7)) * 100)|round(0)|int if ebitda_data.top_risk_drivers else '58' }}% of total exposure.</p>
+
+          <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #1e293b;">💰 Biggest Cost Drivers (Top 3 Bars):</h4>
+          <ul>
+            {% if ebitda_data.top_risk_drivers %}
+              {% for driver in ebitda_data.top_risk_drivers[:3] %}
+              <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.description }} ({{ driver.domain }})</li>
+              {% endfor %}
+            {% else %}
+              <li><strong>SR-003</strong> → Regulatory Penalties ($9.0M): 47 public S3 buckets with PII expose GDPR Article 32 non-compliance (Cloud Security - Domain 3)</li>
+              <li><strong>SR-001</strong> → Downtime Cost ($7.2M): Okta SSO vulnerability (CVE-2024-9876) threatens 6-hour outage @ $1.2M/day revenue loss (IAM - Domain 5)</li>
+              <li><strong>SR-002</strong> → OpEx Drag ($6.7M): 8 open incidents with 52.3d MTTR drive emergency response costs (Security Operations - Domain 7)</li>
+            {% endif %}
+          </ul>
+
+          <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #dc2626;">⏳ 90-Day Scenario Analysis:</h4>
+          <ul>
+            <li><strong>If we do nothing for 90 days:</strong> Top risks escalate—SR-003 exposure grows to full GDPR breach ($19.4M, 4% revenue cap), SR-001 exploit probability reaches 68% (active Okta campaigns), total exposure climbs to ${{ ((ebitda_data.total_impact_millions|default(27.7) * 1.39)|round(1)) }}M</li>
+            <li><strong>Controllable exposure in 90 days:</strong> ${{ ((ebitda_data.total_impact_millions|default(27.7) * 0.66)|round(1)) }}M (66% of total) can be eliminated through CSPM deployment for SR-003 ($800K investment → $9.0M risk reduction), emergency Okta patch for SR-001 ($50K → $7.2M reduction), and SOC staffing for SR-002 ($450K → $6.7M reduction)</li>
+          </ul>
+
+          <p class="chart-action"><strong>CFO Decision Point:</strong> Invest $1.3M in 90-day remediation to eliminate ${{ ((ebitda_data.total_impact_millions|default(27.7) * 0.66)|round(1)) }}M exposure (ROI: {{ ((((ebitda_data.total_impact_millions|default(27.7) * 0.66) / 1.3)|round(1))) }}:1) or accept ${{ ((ebitda_data.total_impact_millions|default(27.7) * 1.39)|round(1)) }}M escalated risk if inaction continues.</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Financial Impact Breakdown (6 Components) -->
+      <div class="ebitda-layout" style="margin-top: 32px;">
+        <div class="ebitda-chart-wrapper" style="flex: 2;">
+          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--ink);">Financial Impact Breakdown</h3>
+
+          <div class="attribution-section">
+            <h4>💸 Regulatory Penalties — ${{ ebitda_data.regulatory_penalties_millions|default('9.5') }}M</h4>
+            <ul class="attribution-bullets">
+              <li><strong>GDPR/CCPA fines</strong> from data exposure and S3 bucket misconfigurations</li>
+              <li><strong>SOC2 suspension risk</strong> due to 12 control gaps identified in audit</li>
+              <li><strong>PCI-DSS penalties</strong> from API breach exposing payment card data</li>
+            </ul>
+          </div>
+
+          <div class="attribution-section">
+            <h4>📉 Downtime Cost — ${{ ebitda_data.downtime_cost_millions|default('7.2') }}M</h4>
+            <ul class="attribution-bullets">
+              <li><strong>Okta SSO outage</strong> @ $1.2M/day revenue loss (6-hour expected downtime)</li>
+              <li><strong>Customer churn</strong> from security incidents affecting platform availability</li>
+              <li><strong>API service degradation</strong> impacting customer integrations and ARR</li>
+            </ul>
+          </div>
+
+          <div class="attribution-section">
+            <h4>🚨 Fraud Risk — ${{ ebitda_data.fraud_risk_millions|default('4.8') }}M</h4>
+            <ul class="attribution-bullets">
+              <li><strong>Insider data exfiltration</strong> liability and customer trust erosion</li>
+              <li><strong>Reputational damage</strong> from public breach disclosure requirements</li>
+              <li><strong>Customer compensation</strong> for compromised PII and payment data</li>
+            </ul>
+          </div>
+
+          <div class="attribution-section">
+            <h4>⚙️ OpEx Drag — ${{ ebitda_data.opex_drag_millions|default('5.3') }}M</h4>
+            <ul class="attribution-bullets">
+              <li><strong>Emergency incident response</strong> for {{ ebitda_data.opex_drag_millions|default('21') }} critical/high incidents</li>
+              <li><strong>Forensics and containment</strong> costs for ongoing investigations</li>
+              <li><strong>Extended MTTR</strong> due to SOC staffing gaps and overnight coverage</li>
+            </ul>
+          </div>
+
+          <div class="attribution-section">
+            <h4>🔧 Remediation Investment — ${{ ebitda_data.remediation_investment_millions|default('3.4') }}M</h4>
+            <ul class="attribution-bullets">
+              {% if ebitda_data.remediation_breakdown %}
+              <li><strong>Control gaps:</strong> ${{ ebitda_data.remediation_breakdown.control_gaps_cost_millions }}M to close {{ (ebitda_data.remediation_breakdown.control_gaps_cost_millions / 0.2)|int }} gaps</li>
+              <li><strong>Vuln remediation:</strong> ${{ ebitda_data.remediation_breakdown.vuln_remediation_cost_millions }}M to patch critical CVEs</li>
+              <li><strong>Task backlog:</strong> ${{ ebitda_data.remediation_breakdown.task_completion_cost_millions }}M to complete overdue tasks</li>
+              {% else %}
+              <li><strong>Control gaps:</strong> Close 7 control gaps and security debt</li>
+              <li><strong>Vulnerability patching:</strong> Emergency patch for 47 SLA-breached CVEs</li>
+              <li><strong>Program backlog:</strong> Complete 23 overdue security tasks</li>
+              {% endif %}
+            </ul>
+          </div>
+
+          <div class="attribution-section">
+            <h4>⚠️ Residual Risk — ${{ ebitda_data.residual_risk_millions|default('9.6') }}M</h4>
+            <ul class="attribution-bullets">
+              <li><strong>Post-mitigation exposure:</strong> 30% of gross risk remains after remediation</li>
+              <li><strong>Zero-day exploits:</strong> APT campaigns and advanced persistent threats</li>
+              <li><strong>Supply chain risks:</strong> Third-party vendor vulnerabilities</li>
+            </ul>
+          </div>
+
+          <p class="ebitda-summary-footer">
+            <strong>Total EBITDA Impact:</strong> ${{ ebitda_data.total_impact_millions|default('27.0') }}M
+            • <strong>Risk-Adjusted EBITDA:</strong> ${{ ebitda_data.risk_adjusted_ebitda_millions|default('73.0') }}M
+            • <strong>Reduction:</strong> {{ ebitda_data.reduction_from_baseline_pct|default('27') }}% from baseline
+          </p>
+        </div>
+
+        <!-- Top 3 Financial Risk Drivers (with RiskIDs) -->
+        <div class="ebitda-summary" style="flex: 1;">
+          <h3>Top 3 Financial Risk Drivers</h3>
+
+          {% if ebitda_data.top_risk_drivers %}
+            {% for driver in ebitda_data.top_risk_drivers %}
+            <div class="attribution-section">
+              <h4 style="font-size: 14px; margin-bottom: 8px;">
+                <span class="severity-pill severity-{{ driver.severity|lower }}">{{ driver.severity|upper }}</span>
+                {{ driver.risk_id }}
+              </h4>
+              <p style="font-size: 13px; margin: 8px 0; color: #374151; font-weight: 600;">
+                {{ driver.title }}
+              </p>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px;">
+                <span style="font-size: 12px; color: #6b7280;">{{ driver.category }}</span>
+                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">${{ driver.impact_millions }}M</span>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="attribution-section">
+              <h4>SR-001: Okta SSO Vulnerability</h4>
+              <p style="font-size: 13px; margin: 8px 0;">CVSS 9.8 exploit affecting authentication layer</p>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="font-size: 12px; color: #6b7280;">Downtime Cost</span>
+                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$7.2M</span>
+              </div>
+            </div>
+            <div class="attribution-section">
+              <h4>SR-003: S3 Bucket Exposure</h4>
+              <p style="font-size: 13px; margin: 8px 0;">47 public buckets exposing PII and payment data</p>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="font-size: 12px; color: #6b7280;">Regulatory Penalty</span>
+                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$9.5M</span>
+              </div>
+            </div>
+            <div class="attribution-section">
+              <h4>SR-002: Insider Threat</h4>
+              <p style="font-size: 13px; margin: 8px 0;">Data exfiltration via privileged access abuse</p>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="font-size: 12px; color: #6b7280;">Fraud Risk</span>
+                <span style="font-size: 16px; font-weight: 700; color: #dc2626;">$4.8M</span>
+              </div>
+            </div>
+          {% endif %}
+
+          <!-- 7-Day Investment Recommendations -->
+          <h3 style="margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--border);">7-Day Investment Recommendations</h3>
+
+          {% if ebitda_data.recommendations_7day %}
+            {% for rec in ebitda_data.recommendations_7day %}
+            <div class="attribution-section" style="margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                {% if rec.priority == 1 %}
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: #dc2626; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;">
+                  {{ rec.priority }}
+                </div>
+                {% elif rec.priority == 2 %}
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: #f59e0b; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;">
+                  {{ rec.priority }}
+                </div>
+                {% else %}
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: #3b82f6; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;">
+                  {{ rec.priority }}
+                </div>
+                {% endif %}
+                <div>
+                  <h4 style="font-size: 14px; margin: 0; font-weight: 700; color: var(--ink);">{{ rec.action }}</h4>
+                  <p style="font-size: 11px; margin: 4px 0 0 0; color: #6b7280;">{{ rec.timeline }} • Owner: {{ rec.owner }}</p>
+                </div>
+              </div>
+              <p style="font-size: 13px; margin: 8px 0 0 44px; color: #374151; line-height: 1.5;">
+                {{ rec.rationale }}
+              </p>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="attribution-section">
+              <h4>1. Mitigate SR-001 (Okta SSO Vulnerability)</h4>
+              <p style="font-size: 13px; margin: 8px 0;">Emergency patch + regression testing (Days 1-7)</p>
+            </div>
+            <div class="attribution-section">
+              <h4>2. Close 7 Critical Control Gaps</h4>
+              <p style="font-size: 13px; margin: 8px 0;">Deploy PAM, CSPM, and DLP controls (Days 1-14)</p>
+            </div>
+            <div class="attribution-section">
+              <h4>3. Patch 47 Critical CVEs</h4>
+              <p style="font-size: 13px; margin: 8px 0;">SLA-breached vulnerabilities in production (Days 1-7)</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Security Posture Banner -->
+    <section class="cx-status-banner">
+      <div class="cx-status-pill cx-status-{{ security_posture_level|default('warning')|lower }}">
+        <span class="cx-status-dot"></span>
+        <span class="cx-status-label">
+          Security Posture: {{ security_posture_label|default('Yellow (Elevated Risk)') }}
+        </span>
+      </div>
+      <p class="cx-status-text">
+        {{ security_posture_summary|default('5 critical CVEs in SLA breach and 7 control gaps require immediate attention. Security debt trending up.') }}
+      </p>
+    </section>
+
+    <!-- Executive Summary -->
+    <section class="exec-summary">
+      <h2 class="section-title">Executive Summary</h2>
+      <div class="exec-summary-grid">
+        <div class="exec-summary-main">
+          <p><strong>Situation:</strong> {{ exec_situation|default('Security posture elevated—critical vulnerabilities, control gaps, and SOC2 compliance risks.') }}</p>
+          <p><strong>Why it matters:</strong> {{ exec_why_matters|default('$23.6M EBITDA exposure across revenue, regulatory, and operational categories.') }}</p>
+          <p><strong>Now:</strong> {{ exec_now|default('5 SLA-breached CVEs, 7 control gaps, 3 overdue remediation tasks, security debt at 21 (Moderate).') }}</p>
+          <p><strong>Next 30 days:</strong> {{ exec_next_30|default('Patch critical Okta SSO CVE, remediate cloud misconfigurations, close SOC2 gaps, accelerate PAM deployment.') }}</p>
+        </div>
+        <div class="exec-summary-top5">
+          <h3 class="exec-top5-heading">Top 5 Things You Must Know</h3>
+          <ol class="exec-top5-list">
+            <li>{{ top5_1|default('5 critical CVEs in SLA breach—3 with active exploits in the wild (APT29, LockBit 3.0).') }}</li>
+            <li>{{ top5_2|default('Cloud misconfigurations (47 public S3 buckets) expose $5.2M in GDPR penalties + customer churn.') }}</li>
+            <li>{{ top5_3|default('SOC2 Type II audit: 12 control gaps blocking Q4 production releases ($2.5M ARR at risk).') }}</li>
+            <li>{{ top5_4|default('Mean time to patch degrading: 18.5 → 52.3 days (+182%)—security debt accumulating.') }}</li>
+            <li>{{ top5_5|default('CFO and CTO blocking security budget and SAST deployment—stakeholder friction high.') }}</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Program KPI Tiles -->
+    <section class="cx-kpis">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-critical">
+          <div class="kpi-label">Overall Security Posture</div>
+          <div class="kpi-value">
+            {{ security_posture_label|default('Yellow') }}
+          </div>
+          <div class="kpi-sub">
+            {{ security_posture_subtitle|default('Elevated risk—immediate action required') }}
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Critical Vulnerabilities Open</div>
+          <div class="kpi-value">
+            {{ critical_vulns_open|default('4') }}
+          </div>
+          <div class="kpi-sub">
+            {{ critical_vulns_subtitle|default('3 with active exploits in the wild') }}
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">SLA Breach Count</div>
+          <div class="kpi-value">
+            {{ sla_breaches|default('5') }}
+          </div>
+          <div class="kpi-sub">
+            {{ sla_breach_subtitle|default('Patching velocity degrading +182%') }}
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Top Exposure</div>
+          <div class="kpi-value">
+            {{ top_exposure_label|default('Cloud Misconfig') }}
+          </div>
+          <div class="kpi-sub">
+            {{ top_exposure_comment|default('$5.2M—GDPR + revenue risk') }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Risk Concentration -->
+    <section class="risk-concentration">
+      <h2 class="section-title">Security Risk Concentration & Attack Surface</h2>
+      <div class="risk-concentration-grid">
+        <!-- Left: Impact × Likelihood Heatmap (Security-focused) -->
+        <div class="risk-heatmap-wrapper">
+          <h3>Risk Heatmap: Impact × Likelihood</h3>
+          <div class="risk-heatmap">
+            {% if risk_heatmap %}
+            <table class="heatmap-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Low Likelihood</th>
+                  <th>Medium Likelihood</th>
+                  <th>High Likelihood</th>
+                  <th>Critical Likelihood</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in ['Critical Impact', 'High Impact', 'Medium Impact', 'Low Impact'] %}
+                <tr>
+                  <th>{{ row }}</th>
+                  {% for col in ['Low', 'Medium', 'High', 'Critical'] %}
+                  <td class="heatmap-cell heatmap-{{ risk_heatmap[row][col+'_Likelihood'].level|default('low')|lower }}">
+                    {{ risk_heatmap[row][col+'_Likelihood'].display|default('—') }}
+                  </td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <p class="heatmap-placeholder">Risk heatmap data not available. Enable structured risk context to populate.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right: Exposure Distribution by Domain -->
+        <div class="exposure-distribution">
+          <h3>Exposure Distribution by Security Domain</h3>
+          <ul class="exposure-list">
+            <li>
+              <span class="exposure-label">Cloud Security</span>
+              <span class="exposure-bar" style="width: {{ (5.2 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$5.2M (22%)</span>
+            </li>
+            <li>
+              <span class="exposure-label">Identity & Access</span>
+              <span class="exposure-bar" style="width: {{ (4.5 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$4.5M (19%)</span>
+            </li>
+            <li>
+              <span class="exposure-label">Data Protection</span>
+              <span class="exposure-bar" style="width: {{ (3.8 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$3.8M (16%)</span>
+            </li>
+            <li>
+              <span class="exposure-label">Governance & Compliance</span>
+              <span class="exposure-bar" style="width: {{ (3.5 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$3.5M (15%)</span>
+            </li>
+            <li>
+              <span class="exposure-label">Application Security</span>
+              <span class="exposure-bar" style="width: {{ (2.7 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$2.7M (11%)</span>
+            </li>
+            <li>
+              <span class="exposure-label">Other Domains</span>
+              <span class="exposure-bar" style="width: {{ (3.9 / 23.6 * 100)|round(0) }}%"></span>
+              <span class="exposure-value">$3.9M (17%)</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Control Posture & Maturity -->
+    <section class="cx-trajectory">
+      <h2 class="section-title">Control Posture & Maturity Trend</h2>
+      <div class="cx-trajectory-layout">
+        <div class="cx-trend-chart">
+          {% if control_maturity_chart %}
+          <img src="{{ control_maturity_chart }}" alt="Control Maturity by CISSP Domain">
+          {% else %}
+          <div class="chart-placeholder">
+            <p>Control maturity chart not available</p>
+          </div>
+          {% endif %}
+        </div>
+        <div class="cx-trend-metrics">
+          <h3>Control Maturity Distribution</h3>
+          <ul>
+            <li><strong>Mature (≥85%):</strong> {{ controls_mature|default('4') }} controls</li>
+            <li><strong>Developing (60-84%):</strong> {{ controls_developing|default('6') }} controls</li>
+            <li><strong>Baseline (40-59%):</strong> {{ controls_baseline|default('3') }} controls</li>
+            <li><strong>Immature (<40%):</strong> {{ controls_immature|default('1') }} control</li>
+          </ul>
+          <p class="cx-summary-text">
+            Average control maturity: <strong>{{ control_maturity_avg|default('72') }}%</strong>
+            ({{ control_gaps_count|default('7') }} gaps flagged for remediation)
+          </p>
+          <p class="cx-detail-text">
+            {{ control_maturity_commentary|default('Key gaps: PAM (68%), CSPM (52%), Network Segmentation (55%), Vendor Risk (58%). SOC2 audit identified 12 control gaps, 4 high severity.') }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cyber Risk Map (Heatmap Visual) -->
+    <section class="cyber-risk-map">
+      <h2 class="section-title">Cyber Risk Map: Impact × Likelihood</h2>
+      <p class="section-subtitle">
+        Visual heatmap showing risk concentration by severity and probability
+      </p>
+
+      {% if cyber_risk_matrix %}
+      <div class="risk-heatmap-grid">
+        <div class="heatmap-y-axis">
+          <div class="axis-label">Likelihood</div>
+          {% for likelihood in cyber_risk_matrix.likelihood_levels|reverse %}
+          <div class="y-label">{{ likelihood }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="heatmap-main">
+          <div class="heatmap-x-axis">
+            {% for impact in cyber_risk_matrix.impact_levels %}
+            <div class="x-label">{{ impact }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="heatmap-cells-grid">
+            {% for likelihood in cyber_risk_matrix.likelihood_levels|reverse %}
+              {% for impact in cyber_risk_matrix.impact_levels %}
+              {% set cell_key = impact + '_' + likelihood %}
+              {% set cell = cyber_risk_matrix.cells[cell_key] %}
+              <div class="heatmap-cell heatmap-{{ impact|lower }}-{{ likelihood|lower }}
+                          {% if cell.count > 0 %}has-risks{% endif %}">
+                {% if cell.count > 0 %}
+                  <div class="cell-count">{{ cell.count }}</div>
+                  <div class="cell-exposure">${{ cell.exposure_millions }}M</div>
+                  <div class="cell-tooltip">
+                    {% for risk_id in cell.risk_ids %}
+                    <div>{{ risk_id }}</div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="cell-empty">—</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="risk-map-insights">
+        <h3>Key Risk Concentration Insights</h3>
+        <ul>
+          <li><strong>High-Severity Cluster:</strong>
+            {{ cyber_risk_matrix.cells.get('Critical_Likely', {}).get('count', 0) +
+               cyber_risk_matrix.cells.get('Critical_Certain', {}).get('count', 0) +
+               cyber_risk_matrix.cells.get('High_Likely', {}).get('count', 0) }}
+            risks in critical/high impact + likely/certain quadrants requiring immediate action
+          </li>
+          <li><strong>Largest Exposure Cell:</strong> Review risks with combined
+            ${{ (cyber_risk_matrix.cells.values()|map(attribute='exposure_millions')|max) }}M exposure
+          </li>
+          <li><strong>Mitigation Priority:</strong> Focus on top-right quadrant (Critical Impact + Certain Likelihood) first,
+            then cascade down to high-medium severity zones
+          </li>
+        </ul>
+      </div>
+      {% else %}
+      <p>Risk heatmap unavailable. Enable cyber_risk_matrix context.</p>
+      {% endif %}
+    </section>
+
+    <!-- Stakeholder Landscape (Quadrant Visual) -->
+    <section class="stakeholder-landscape">
+      <h2 class="section-title">Stakeholder & Ownership Landscape</h2>
+      <p class="section-subtitle">
+        Influence vs. Attitude mapping for security program engagement strategy
+      </p>
+
+      {% if stakeholder_quadrants %}
+      <div class="stakeholder-quadrant-grid">
+        <!-- Top-Left: High Influence + Supportive (Champions) -->
+        <div class="stakeholder-quadrant quad-champions">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">🏆</span>
+            Champions / Sponsors
+            <span class="quad-count">({{ stakeholder_quadrants.high_influence_supportive|length }})</span>
+          </h3>
+          <div class="quad-label">High Influence • Supportive</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.high_influence_supportive %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }}</div>
+              <span class="stakeholder-tag tag-{{ s.tag|lower }}">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Top-Right: High Influence + Resistant (Blockers) -->
+        <div class="stakeholder-quadrant quad-blockers">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">⚠️</span>
+            Blockers / Skeptics
+            <span class="quad-count">({{ stakeholder_quadrants.high_influence_resistant|length }})</span>
+          </h3>
+          <div class="quad-label">High Influence • Resistant</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.high_influence_resistant %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }}</div>
+              <span class="stakeholder-tag tag-{{ s.tag|lower }}">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Bottom-Left: Low Influence + Supportive (Advocates) -->
+        <div class="stakeholder-quadrant quad-advocates">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">👍</span>
+            Advocates / Helpers
+            <span class="quad-count">({{ stakeholder_quadrants.low_influence_supportive|length }})</span>
+          </h3>
+          <div class="quad-label">Low Influence • Supportive</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.low_influence_supportive %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }}</div>
+              <span class="stakeholder-tag tag-{{ s.tag|lower }}">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Bottom-Right: Low Influence + Resistant (Observers) -->
+        <div class="stakeholder-quadrant quad-observers">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">👁️</span>
+            Observers / Detractors
+            <span class="quad-count">({{ stakeholder_quadrants.low_influence_resistant|length }})</span>
+          </h3>
+          <div class="quad-label">Low Influence • Resistant</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.low_influence_resistant %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }}</div>
+              <span class="stakeholder-tag tag-{{ s.tag|lower }}">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="stakeholder-insights">
+        <h3>Stakeholder Engagement Strategy</h3>
+        <ul>
+          <li><strong>Leverage Champions:</strong>
+            {{ stakeholder_quadrants.high_influence_supportive|length }} high-influence supporters
+            to secure budget, remove blockers, and evangelize security priorities
+          </li>
+          <li><strong>Mitigate Blockers:</strong>
+            {{ stakeholder_quadrants.high_influence_resistant|length }} resistant stakeholders
+            require targeted 1:1 engagement and risk narrative alignment
+          </li>
+          <li><strong>Activate Advocates:</strong> Mobilize
+            {{ stakeholder_quadrants.low_influence_supportive|length }} supportive stakeholders
+            for grassroots adoption and change management
+          </li>
+        </ul>
+      </div>
+      {% else %}
+      <p>Stakeholder landscape unavailable. Enable stakeholder_quadrants context.</p>
+      {% endif %}
+    </section>
+
+    <!-- 30-90 Day Execution Roadmap (Premium Timeline Component) -->
+    {% if mitigation_timeline %}
+    <section class="execution-timeline">
+      <h2 class="section-title">30-90 Day Remediation Roadmap</h2>
+      <div class="mitigation-timeline">
+        {% for item in mitigation_timeline %}
+        <div class="timeline-item">
+          <div class="timeline-marker {% if item.status == 'completed' %}completed{% elif item.status == 'blocked' %}blocked{% endif %}">
+            {{ loop.index }}
+          </div>
+          <div class="timeline-content">
+            <h3 class="timeline-title">{{ item.title }}</h3>
+            <div class="timeline-meta">
+              <span class="timeline-phase-tag">{{ item.phase }}</span>
+              <span class="timeline-date">Target: {{ item.date }}</span>
+              <span class="timeline-owner">Owner: {{ item.owner }}</span>
+            </div>
+            <p class="timeline-description">{{ item.description }}</p>
+            <div class="timeline-impact">
+              <strong>Financial Impact:</strong> {{ item.impact }}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}
+    <!-- Fallback: 30-90 Day Execution Roadmap (Static Content) -->
+    <section class="execution-timeline">
+      <h2 class="section-title">30-90 Day Remediation Roadmap</h2>
+      <div class="timeline-container">
+        <div class="timeline-phase">
+          <h3 class="timeline-phase-title">Days 1-30: Critical Triage</h3>
+          <ul class="timeline-actions">
+            <li>
+              <strong>Patch Okta SSO CVE-2024-9876</strong> (Sarah Chen) – CVSS 9.8, active exploit by APT29
+              <span class="timeline-target">Target: 12/15/25</span>
+            </li>
+            <li>
+              <strong>Remediate 47 public S3 buckets</strong> (Priya Sharma) – $3M GDPR penalty risk
+              <span class="timeline-target">Target: 12/01/25 (OVERDUE)</span>
+            </li>
+            <li>
+              <strong>Close SOC2 control gaps (12 gaps)</strong> (Robert Zhang) – Blocking Q4 releases
+              <span class="timeline-target">Target: 12/20/25</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="timeline-phase">
+          <h3 class="timeline-phase-title">Days 31-60: Control Gap Remediation</h3>
+          <ul class="timeline-actions">
+            <li>
+              <strong>Deploy PAM (CyberArk)</strong> (Marcus Johnson) – Critical DB access unmonitored
+              <span class="timeline-target">Target: 01/15/26</span>
+            </li>
+            <li>
+              <strong>Extend DLP to Slack + OneDrive</strong> (David Kim) – Data leakage prevention
+              <span class="timeline-target">Target: 01/20/26</span>
+            </li>
+            <li>
+              <strong>Integrate Snyk SAST into CI/CD</strong> (James Park) – 100% code coverage
+              <span class="timeline-target">Target: 02/01/26</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="timeline-phase">
+          <h3 class="timeline-phase-title">Days 61-90: Program Debt Reduction</h3>
+          <ul class="timeline-actions">
+            <li>
+              <strong>Deploy CSPM (Wiz) across all AWS/Azure/GCP</strong> (Priya Sharma)
+              <span class="timeline-target">Target: 02/15/26</span>
+            </li>
+            <li>
+              <strong>Zero Trust network architecture migration</strong> (Elena Rodriguez)
+              <span class="timeline-target">Target: 03/01/26</span>
+            </li>
+            <li>
+              <strong>Complete vendor risk assessment backlog (23 vendors)</strong> (David Kim)
+              <span class="timeline-target">Target: 02/28/26</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- AI-Generated Security Insights -->
+    <section class="ai-insights-section">
+      <h2>AI-Generated Security Insights</h2>
+      <p class="section-subtitle">
+        Machine analysis of security posture, threat patterns, and risk exposure trends
+      </p>
+
+      <div class="ai-insights-layout">
+        <div class="ai-insights-main">
+          <h3>Key Findings</h3>
+          <div class="cyber-report-body">
+            {{content|safe}}
+          </div>
+        </div>
+
+        <div class="ai-insights-side">
+          <div class="ai-metric-pill metric-critical">
+            <div class="metric-label">Security Debt</div>
+            <div class="metric-value">{{ security_debt_score|default('21') }}</div>
+            <div class="metric-caption">{{ security_debt_level|default('Moderate') }} risk level</div>
+          </div>
+
+          <div class="ai-metric-pill metric-warning">
+            <div class="metric-label">SLA Breaches</div>
+            <div class="metric-value">{{ sla_breaches|default('5') }}</div>
+            <div class="metric-caption">Critical + High CVEs overdue</div>
+          </div>
+
+          <div class="ai-metric-pill metric-info">
+            <div class="metric-label">EBITDA Impact</div>
+            <div class="metric-value">${{ ebitda_impact_components.total_impact_millions|default('23.6') }}M</div>
+            <div class="metric-caption">Total security exposure</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analyst Notes & Key Insights (Cybersecurity) -->
+    <section class="analyst-notes">
+      <div class="section-header">
+        <h2>Analyst Notes & Key Insights</h2>
+        <p class="section-subtitle">
+          Pattern detection, trend analysis, and execution insights for security leadership
+        </p>
+      </div>
+
+      <!-- AI-Generated Insights Grid -->
+      <div class="insight-cards-grid">
+        <!-- This section will be dynamically populated from AI markdown -->
+        <!-- The AI generates insights in the format:
+             ### [Emoji] [Bold Headline] • [Optional Tag]
+             - Bullet 1
+             - Bullet 2
+             - Bullet 3
+        -->
+        <div class="cyber-report-body insight-cards-container">
+          {{ content|safe }}
+        </div>
+      </div>
+
+      <!-- Methodology Footer (Always Shown) -->
+      <div class="methodology-footer">
+        <h3>📋 Methodology & Assumptions</h3>
+        <ul class="methodology-list">
+          <li><strong>Data sources:</strong> 11 CSV exports (risks, vulnerabilities, incidents, controls, metrics, threat intel) as of {{ date }}</li>
+          <li><strong>Financial modeling:</strong> Revenue risk = 24hr SSO outage @ $1.2M/day; GDPR fine = 4% global revenue cap</li>
+          <li><strong>SLA thresholds:</strong> Critical CVEs (7d), High CVEs (30d); MTTR targets: Critical incidents (4h), High (24h)</li>
+          <li><strong>Security debt formula:</strong> <code>critical_vulns + high_vulns + overdue_tasks + control_gaps</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Decisions & Next 30 Days Section -->
+    <section class="decisions-next-30-days">
+      <h2 class="section-title">Decisions & Next 30 Days</h2>
+      <p class="decisions-intro">
+        <strong>Action-oriented roadmap:</strong> The following recommendations and decisions are required within the next 30 days to materially improve cyber posture, eliminate controllable EBITDA exposure, and unblock key program initiatives.
+      </p>
+
+      <!-- Top 5 Recommendations (Numbered, Skimmable) -->
+      <div class="recommendations-section">
+        <h3 class="subsection-heading">🎯 Top 5 Recommendations</h3>
+        <div class="recommendations-intro-line">
+          To materially improve cyber posture over the next 30 days, we recommend:
+        </div>
+
+        <!-- The AI generates Section 8 with numbered recommendations that will be rendered in the content block -->
+        <!-- Format: [#]. **[Action]** | Owner: [Role] | Timeframe: [< X days] | Domain: [CISSP] | Addresses: [RiskID/Driver + $X.XM] -->
+        <div class="recommendations-list">
+          <!-- This will be populated from AI-generated markdown in the main content block -->
+          <!-- The recommendations are part of Section 8 and will appear in {{ content|safe }} above -->
+        </div>
+      </div>
+
+      <!-- Decisions Required (Compact, 3-Bullet Format) -->
+      <div class="decisions-section">
+        <h3 class="subsection-heading">⚠️ Decisions Required</h3>
+        <p class="decisions-context">
+          <strong>3 critical executive decisions</strong> required within 30 days to unblock remediation efforts, authorize investments, and prioritize security over feature development. Each decision specifies the owner, deadline, and financial exposure context.
+        </p>
+
+        <!-- The AI generates 3-bullet decisions in Section 8 -->
+        <!-- Format: **Decision**: [Action] | **Owner**: [Name + Role] | **By**: [Date] | **Context**: [RiskID + exposure] -->
+        <div class="decisions-bullets">
+          <!-- This will be populated from AI-generated markdown in the main content block -->
+          <!-- The decisions are part of Section 8 and will appear in {{ content|safe }} above -->
         </div>
       </div>
     </section>

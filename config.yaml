@@ -24,7 +24,7 @@ data_sources:
 ai:
   model: "gpt-4o" # or gpt-4, gpt-4o-mini, gpt-3.5-turbo
   temperature: 0.3
-  max_tokens: 2000
+  max_tokens: 8000
 
 # Report Configuration
 report:
@@ -243,3 +243,137 @@ scenarios:
       - "Cross-functional stakeholder impact analysis"
       - "Actionable 7-day mitigation plans"
       - "CX sentiment trends and early warning signals"
+
+  sentient_cyber_pmo:
+    enabled: true
+    title: "Sentient Cyber PMO – Security Program Intelligence"
+    description: >
+      Day 3: AI-driven security program orchestration dashboard with threat landscape,
+      control effectiveness, security debt, vulnerability posture, and governance drift analysis.
+
+    # Data sources specific to this scenario
+    data_sources:
+      security_risk_register:
+        enabled: true
+        path: "sample_data/day3_cyber/security_risk_register.csv"
+
+      security_incidents:
+        enabled: true
+        path: "sample_data/day3_cyber/security_incidents.csv"
+
+      vulnerability_findings:
+        enabled: true
+        path: "sample_data/day3_cyber/vulnerability_findings.csv"
+
+      security_controls:
+        enabled: true
+        path: "sample_data/day3_cyber/security_controls.csv"
+
+      security_program_tasks:
+        enabled: true
+        path: "sample_data/day3_cyber/security_program_tasks.csv"
+
+      security_stakeholders:
+        enabled: true
+        path: "sample_data/day3_cyber/security_stakeholders.csv"
+
+      security_exec_updates:
+        enabled: true
+        path: "sample_data/day3_cyber/security_exec_updates.csv"
+
+      compliance_status:
+        enabled: true
+        path: "sample_data/day3_cyber/compliance_status.csv"
+
+      security_metrics:
+        enabled: true
+        path: "sample_data/day3_cyber/security_metrics.csv"
+
+      threat_intel:
+        enabled: true
+        path: "sample_data/day3_cyber/threat_intel.csv"
+
+      security_financials:
+        enabled: true
+        path: "sample_data/day3_cyber/security_financials.csv"
+
+    analytics:
+      vulnerability:
+        critical_cvss: 9.0           # CVSS >= 9.0 = critical
+        high_cvss: 7.0               # CVSS 7.0-8.9 = high
+        medium_cvss: 4.0             # CVSS 4.0-6.9 = medium
+        sla_critical_days: 7         # Critical vulns must be patched within 7 days
+        sla_high_days: 30            # High vulns must be patched within 30 days
+        sla_medium_days: 90          # Medium vulns must be patched within 90 days
+
+      incident:
+        critical_mttr_hours: 4       # Critical incidents MTTR target: 4 hours
+        high_mttr_hours: 24          # High incidents MTTR target: 24 hours
+        warning_mttr_multiplier: 1.5 # Flag if MTTR > 1.5x target
+
+      control_effectiveness:
+        mature_threshold: 85         # Control maturity >= 85% = mature
+        developing_threshold: 60     # 60-84% = developing
+        baseline_threshold: 40       # 40-59% = baseline
+        # < 40% = immature
+
+      security_debt:
+        critical_backlog: 50         # > 50 critical items = high debt
+        high_backlog: 100            # > 100 high items = elevated debt
+        aging_threshold_days: 180    # Items > 180 days old = aged debt
+
+      financial:
+        critical_exposure: 5000000   # > $5M exposure = critical
+        high_exposure: 2000000       # $2-5M = high
+        medium_exposure: 500000      # $500k-2M = medium
+
+      heatmap:
+        impact_mapping:
+          Critical: 4
+          High: 3
+          Medium: 2
+          Low: 1
+        likelihood_mapping:
+          Critical: 4
+          High: 3
+          Medium: 2
+          Low: 1
+
+      trajectory:
+        lookback_weeks: 8            # Longer lookback for security trends
+
+    # Report sections specific to Cyber PMO
+    sections:
+      - executive_overview
+      - threat_landscape
+      - control_posture
+      - vulnerability_exposure
+      - security_debt
+      - incident_summary
+      - stakeholder_governance
+      - next_30day_roadmap
+
+    # Output configuration
+    output:
+      formats:
+        markdown:
+          enabled: true
+          path: "output/"
+          filename_pattern: "sentient_cyber_pmo_{date}.md"
+
+        html:
+          enabled: true
+          path: "output/"
+          filename_pattern: "sentient_cyber_pmo_{date}.html"
+          template: "templates/executive_report.html"
+
+    # AI prompt customization for security program focus
+    prompt_focus:
+      - "Security control effectiveness and CISSP domain coverage"
+      - "Vulnerability lifecycle and SLA compliance (patching velocity)"
+      - "Threat intelligence correlation with active exploits"
+      - "Security debt quantification and technical runway impact"
+      - "Governance drift and compliance posture (SOC2, ISO27001, NIST)"
+      - "Incident response maturity and MTTR trends"
+      - "Cross-functional security stakeholder alignment"
+      - "Actionable 30-day security program roadmap"
