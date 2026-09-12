@@ -23,8 +23,8 @@ from ingestors.notes_ingestor import NotesIngestor
 from ingestors.csv_ingestor import CSVIngestor
 from charts import generate_risk_charts, generate_ebitda_waterfall_chart
 from context import build_ebitda_context
-from cyber_charts import generate_all_cyber_charts
-from cyber_prompt_builder import build_data_driven_cyber_prompt
+# cyber_charts and cyber_prompt_builder (sentient_cyber_pmo scenario) are not in the
+# repository; they are imported lazily where used so the other scenarios still run.
 from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
 
 
@@ -3166,6 +3166,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
           f"Observers: {len(stakeholder_quadrants['low_influence_resistant'])}")
 
     # === 20. Generate Cybersecurity Visualization Charts ===
+    from cyber_charts import generate_all_cyber_charts  # not in repo; see module header
     print("\n  📊 Generating cybersecurity visualization charts...")
     chart_paths = generate_all_cyber_charts(
         context["cyber_data_frames"],
@@ -3915,6 +3916,7 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     context_json = json.dumps(condensed_context, indent=2, default=str)
 
     # Build the cybersecurity-specific prompt using data-driven prompt builder
+    from cyber_prompt_builder import build_data_driven_cyber_prompt  # not in repo; see module header
     prompt = build_data_driven_cyber_prompt(context, config, scenario)
 
 
@@ -4918,6 +4920,7 @@ def main(scenario: str = None):
         if ebitda_context and ebitda_context.get('baseline_ebitda', 0) > 0:
             ebitda_chart_filename = f"ebitda_waterfall_{timestamp}.png"
             ebitda_chart_path = os.path.join(output_dir, ebitda_chart_filename)
+            os.makedirs(output_dir, exist_ok=True)
 
             try:
                 print("\n📊 Generating EBITDA waterfall chart...")
