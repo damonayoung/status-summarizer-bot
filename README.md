@@ -10,7 +10,7 @@ The pipeline has three parts:
 
 - **Ingest.** Readers for meeting notes (plain text), Jira and Slack exports (JSON), and CSV exports of Jira, Wrike, Slack, Gmail, HubSpot, Confluence, calendar, a risk register, a stakeholder list, CX sentiment metrics, and risk financials. Every reader works from a file on disk. None connects to a live system.
 - **Synthesize.** One call per report to the OpenAI chat completions API. The model comes from `OPENAI_MODEL` or `config.yaml` and defaults to `gpt-4o`. The prompt asks for a fixed set of executive sections, listed per scenario in `config.yaml`.
-- **Render.** A Markdown report and an HTML report built from a template. For the risk scenario, matplotlib charts are added: sentiment trend, complaints and escalations, exposure by risk, an impact-versus-likelihood heat map, a stakeholder map, and an EBITDA waterfall that links each named risk to a dollar figure.
+- **Render.** A Markdown report and an HTML report built from a template. For the risk scenario, matplotlib charts are added: sentiment trend, complaints and escalations, exposure by risk, an impact-versus-likelihood heat map, and an EBITDA waterfall that links each named risk to a dollar figure. A stakeholder map is wired in but never renders, because the sample data lacks the support column it expects.
 
 The EBITDA waterfall is deterministic. It takes the exposure figures from the risk register and the sentiment decline from the metrics file and derives baseline EBITDA, revenue leakage, compliance penalties, operating-expense inefficiency, automation gains, and final EBITDA. The coefficients (a $50M baseline, a 30% penalty likelihood, and so on) are illustrative assumptions written into the code, not calibrated figures.
 
@@ -18,7 +18,7 @@ The EBITDA waterfall is deterministic. It takes the exposure figures from the ri
 
 Working prototype on synthetic sample data. The included scenario describes a fictional AI customer-experience program, Sentient CX, at a fictional client, Aurora National Bank. No client data is present. There are no live integrations; every source is an export file. The project is not actively maintained.
 
-Known issue at this commit: `src/main_v2.py` imports two modules, `cyber_charts` and `cyber_prompt_builder`, that were never committed. The script fails at import before reading any configuration, with or without an API key. The two demo scripts at the repository root depend on a `sentient_cyber_pmo` scenario that has no entry in `config.yaml` and no sample data, so they fail as well. The CX risk scenario ran before that last commit and its code is intact, but it needs those imports removed or restored to run.
+A third scenario, `sentient_cyber_pmo`, is unfinished. Its code path is present in `src/main_v2.py`, but two modules it imports were never committed, and it has no config entry and no sample data. Its two demo scripts sit in `docs/dev-log/` with the Stage 1-3 notes and do not run.
 
 There is no test suite. `dev-requirements.txt` lists pytest, ruff, and black, but no tests ship in the repository.
 
@@ -49,7 +49,7 @@ The Sentient CX risk scenario, which is the one that produces the charts and the
 python src/main_v2.py --scenario sentient_cx_risk_radar
 ```
 
-Both commands write to `output/`: a dated `.md` and `.html` report, and for the risk scenario an `ebitda_waterfall_<date>.png` plus a `charts/` directory with the five risk charts. The context builders and chart generators do not call the model, but they are only reachable through the main script, which requires a key. Nothing in the repository produces output without one, so no sample output is committed here.
+Both commands write to `output/`: a dated `.md` and `.html` report, and for the risk scenario an `ebitda_waterfall_<date>.png` plus a `charts/` directory with the four risk charts. The context builders and chart generators do not call the model, but they are only reachable through the main script, which requires a key. Nothing in the repository produces output without one, so no sample output is committed here.
 
 `src/main.py` is the original single-source version. It summarizes only the meeting notes file and also requires a key.
 
