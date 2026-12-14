@@ -42,16 +42,27 @@ if not API_KEY:
 client = Anthropic(api_key=API_KEY)
 
 
+class TruncatedReplyError(RuntimeError):
+    """The model's reply stopped at the max_tokens cap, so the report would be incomplete."""
+
+
 def call_model(prompt: str, system: Optional[str] = None, model: Optional[str] = None,
-               max_tokens: int = 2000) -> str:
+               max_tokens: int = 32000, effort: Optional[str] = None) -> str:
     """
     Single entry point for every model call in this file (Anthropic Messages API).
+
+    The reply is streamed, which long replies need. The max_tokens cap covers
+    everything the model generates, so it is set well above the length of the
+    report itself. A reply that stops at the cap raises TruncatedReplyError
+    instead of being written out as if it were complete.
 
     Args:
         prompt: The user prompt
         system: Optional system prompt
         model: Model ID; defaults to MODEL
         max_tokens: Cap on generated tokens
+        effort: Optional effort level (low, medium, high, ...); the model's
+            default applies when omitted
 
     Returns:
         The model's text reply
@@ -63,11 +74,20 @@ def call_model(prompt: str, system: Optional[str] = None, model: Optional[str] =
     }
     if system:
         kwargs["system"] = system
+    if effort:
+        kwargs["output_config"] = {"effort": effort}
 
-    response = client.messages.create(**kwargs)
+    with client.messages.stream(**kwargs) as stream:
+        response = stream.get_final_message()
+
+    usage = response.usage
+    print(f"   Tokens: {usage.input_tokens:,} in, {usage.output_tokens:,} out (cap {max_tokens:,})")
 
     if response.stop_reason == "max_tokens":
-        print(f"   ⚠ Reply hit the max_tokens cap ({max_tokens}) and may be cut off")
+        raise TruncatedReplyError(
+            f"The reply hit the max_tokens cap ({max_tokens:,}) and is cut off. "
+            "Raise ai.max_tokens in config.yaml, or set a lower ai.effort, and run again."
+        )
 
     # A reply can hold non-text blocks (such as thinking); keep only the text.
     return "".join(block.text for block in response.content if block.type == "text").strip()
@@ -3798,7 +3818,8 @@ def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str 
 
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    max_tokens = ai_config.get("max_tokens", 2000)
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"\n🤖 Generating summary with {model}...")
 
@@ -3807,6 +3828,7 @@ def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str 
         system="You are an expert Technical Program Manager who creates crisp, actionable executive summaries.",
         model=model,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
     return summary_text
@@ -3830,7 +3852,8 @@ def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], s
     # Use same AI config as v1
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    max_tokens = ai_config.get("max_tokens", 2000)
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"\n🤖 Generating Platinum-tier risk analysis with {model}...")
 
@@ -3848,6 +3871,7 @@ def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], s
         ),
         model=model,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
     return summary_text
@@ -3948,7 +3972,8 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     # Call the model to generate the report
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    max_tokens = ai_config.get("max_tokens", 4000)  # Longer for cyber reports
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"   Model: {model}")
     print(f"   Max tokens: {max_tokens}")
@@ -3970,6 +3995,7 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
         ),
         model=model,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
     print("   ✓ Report generated successfully\n")

@@ -23,7 +23,11 @@ data_sources:
 # AI Model Configuration
 ai:
   model: "claude-sonnet-5-5" # any Claude model ID, e.g. claude-opus-5-5
-  max_tokens: 8000
+  # Cap on everything the model generates for one report. A run that reaches it
+  # fails instead of writing a cut-off report.
+  max_tokens: 32000
+  # Optional: low, medium or high. Leave unset for the model's default.
+  # effort: "medium"
 
 # Report Configuration
 report:

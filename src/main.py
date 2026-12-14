@@ -36,12 +36,15 @@ Summarize the following notes into a brief weekly report with:
 Notes:
 {text}
 """
-    response = client.messages.create(
+    with client.messages.stream(
         model=MODEL,
-        max_tokens=2000,
+        max_tokens=16000,
         system="You create crisp TPM executive summaries.",
         messages=[{"role": "user", "content": prompt}],
-    )
+    ) as stream:
+        response = stream.get_final_message()
+    if response.stop_reason == "max_tokens":
+        raise RuntimeError("The reply hit the max_tokens cap and is cut off; no summary written.")
     # A reply can hold non-text blocks (such as thinking); keep only the text.
     return "".join(block.text for block in response.content if block.type == "text").strip()
 
