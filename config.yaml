@@ -78,6 +78,14 @@ output:
       filename_pattern: "weekly_summary_{date}.json"
 
 # Scenarios - Alternative report configurations
+# Check each model-written report against its inputs before it is written.
+# Applies to the sentient_cx_risk_radar scenario; the other two are not checked yet.
+#   fail  save the report under output/rejected/ and stop without publishing
+#   warn  print what could not be traced and publish anyway
+#   off   skip the check
+faithfulness:
+  mode: "fail"
+
 scenarios:
   sentient_cx_risk_radar:
     enabled: true

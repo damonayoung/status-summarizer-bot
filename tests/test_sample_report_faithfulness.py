@@ -1,6 +1,6 @@
 """
 Checks the committed, model-written CX sample report against the inputs the
-model was given. See tests/faithfulness.py for the rule being applied.
+model was given. See src/faithfulness.py for the rule being applied.
 """
 
 import csv
@@ -53,7 +53,7 @@ def test_every_percentage_is_traceable(report, prompt, exposures, config):
     weekly = read("cx_sentiment_metrics.csv")
     series = {metric: [float(row[metric]) for row in weekly] for metric in METRICS}
     # The report also measures sentiment against the configured program baseline.
-    baseline = float(_find(config["scenarios"]["sentient_cx_risk_radar"], "baseline_index"))
+    baseline = float(f.find_config_value(config["scenarios"]["sentient_cx_risk_radar"], "baseline_index"))
 
     total = sum(exposures)
     shares = {amount / total * 100 for amount in f.subset_sums(exposures)}
@@ -78,11 +78,43 @@ def test_trend_table_repeats_the_weekly_file(report):
         assert expected in report
 
 
-def test_the_check_catches_a_misplaced_risk(report):
+def test_the_whole_report_passes_the_pipeline_check(report, prompt, cx_context):
+    assert f.check_cx_report(report, cx_context, prompt, sentiment_baseline=75) == []
+
+
+def test_the_check_catches_a_misplaced_risk(report, cx_context):
     """The defect this test exists for: R3 shown as High impact because its severity is High."""
     moved = report.replace("1 risk / $1.50M (R3)", "0 risks / $0").replace("1 risk / $3.85M (R1)", "2 risks / $5.35M (R1, R3)")
     assert moved != report
     assert f.heat_map_cells(moved)["R3"] == ("High", "High")
+
+    problems = f.heat_map_problems(moved, cx_context["risks"])
+    assert any("shows R1, R3" in problem for problem in problems)
+    assert any("$5.35M" in problem for problem in problems)
+
+
+def test_heat_map_written_as_html_with_counts_only_is_still_checked(cx_context):
+    """An earlier model wrote the heat map as an HTML table with no risk IDs in the cells."""
+    html = """
+<table class="risk-heatmap">
+  <thead><tr><th>Impact \\ Likelihood</th><th>High</th><th>Medium</th><th>Low</th></tr></thead>
+  <tbody>
+    <tr><th>High</th><td class="risk-cell-critical">2 risks / $5.35M</td><td>1 risk / $2.45M</td><td>0 risks / $0</td></tr>
+    <tr><th>Medium</th><td>0 risks / $0</td><td>1 risk / $1.05M</td><td>1 risk / $0.65M</td></tr>
+    <tr><th>Low</th><td>0 risks / $0</td><td>1 risk / $0.50M</td><td>0 risks / $0</td></tr>
+  </tbody>
+</table>"""
+    problems = f.heat_map_problems(html, cx_context["risks"])
+
+    assert any("High impact / High likelihood: says 2 risk(s)" in problem for problem in problems)
+    assert any("Medium impact / High likelihood: says 0 risk(s)" in problem for problem in problems)
+    assert not any("High impact / Medium likelihood" in problem for problem in problems)
+
+
+def test_a_report_with_no_heat_map_is_a_problem(cx_context):
+    assert f.heat_map_problems("# Executive Summary\n\nNo table here.", cx_context["risks"]) == [
+        "heat map: no impact-by-likelihood table was found"
+    ]
 
 
 def test_the_check_catches_an_invented_figure(prompt, exposures):
@@ -91,20 +123,3 @@ def test_the_check_catches_an_invented_figure(prompt, exposures):
     assert f.unsupported_money(invented, exposures, f.money_in_prompt(prompt))
     assert f.unsupported_percents(invented, f.percents_in_prompt(prompt))
     assert f.unknown_record_ids(invented, {"R1"})
-
-
-def _find(node, key):
-    """First value stored under `key` anywhere in a nested config section."""
-    if isinstance(node, dict):
-        if key in node:
-            return node[key]
-        for value in node.values():
-            found = _find(value, key)
-            if found is not None:
-                return found
-    elif isinstance(node, list):
-        for value in node:
-            found = _find(value, key)
-            if found is not None:
-                return found
-    return None
