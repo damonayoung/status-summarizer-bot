@@ -2210,8 +2210,9 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                 kpis["control_compliance_kpis"]["requirements_healthy"] = req_healthy
                 kpis["control_compliance_kpis"]["requirements_at_risk"] = int((req_status == "at risk").sum())
                 kpis["control_compliance_kpis"]["requirements_failing"] = int((req_status == "fail").sum())
-                kpis["control_compliance_kpis"]["overall_compliance_pct"] = round(req_healthy / req_total * 100, 1) if req_total else 0
-                kpis["control_compliance_kpis"]["compliance_basis"] = "share of tracked requirements rated Healthy"
+                # This is a watch list of tracked requirements, not the whole estate, so it
+                # is not an overall compliance score. The estate-wide score is in the weekly metrics.
+                kpis["control_compliance_kpis"]["tracked_requirements_healthy_pct"] = round(req_healthy / req_total * 100, 1) if req_total else 0
 
             # Overall compliance score (% of passing controls across all frameworks)
             if "Compliant" in compliance_df.columns and "ControlCount" in compliance_df.columns:
@@ -2441,10 +2442,12 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
         healthy_controls = len([c for c in context["controls"] if str(c.get("status", "")).strip().lower() == "healthy"])
         control_health_pct = (healthy_controls / total_controls) * 100
 
+        # The controls file is a watch list of key controls, not the whole control
+        # estate, so the tile shows the count and not a percentage of the estate.
         kpis.append({
-            "label": "Control Health",
-            "value": f"{control_health_pct:.0f}%",
-            "subtext": f"{healthy_controls}/{total_controls} controls rated Healthy",
+            "label": "Key Controls Healthy",
+            "value": f"{healthy_controls} of {total_controls}",
+            "subtext": "watch-list controls rated Healthy by audit",
             "severity": "ok" if control_health_pct >= 70 else "warning"
         })
     else:

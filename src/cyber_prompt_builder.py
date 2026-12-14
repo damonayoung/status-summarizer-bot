@@ -266,11 +266,14 @@ Use real metrics from context data:
 - **Incident Velocity**: X incidents (±Y% vs prior period if trend data exists, else just current count)
 - **MTTD/MTTR**: X.X days (cite from security_debt or computed_kpis)
 - **Critical Vulns Overdue**: X CVEs beyond SLA (cite from sla_breaches)
-- **Compliance**: X% (calculate from compliance_status)
-- **Failing Controls**: X high-risk gaps (cite from control_gaps)
+- **Compliance (estate-wide)**: X% (cite compliance_summary.estate_wide.compliance_score_pct, from the weekly metrics)
+- **Tracked requirements Healthy**: N of M (cite compliance_summary.watch_list.requirements)
+- **Failing key controls**: N of M on the watch list (cite control_gaps_by_domain)
+
+**SCOPE RULE**: The weekly metrics describe the whole control estate. The controls and requirements detail files are a watch list of key items under review. Never present a watch-list count as an estate-wide percentage, never call the watch-list share "compliance", and say which scope a figure belongs to whenever both appear.
 
 **Example**:
-- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance**: N% | **Control Gaps**: N
+- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance (estate-wide)**: N% | **Tracked requirements Healthy**: N of M | **Failing key controls**: N of M
 
 When both figures appear in the Executive Summary, distinguish the raw exposure sum (per-risk estimates added up) from the modeled EBITDA impact (total_ebitda_impact_millions from the waterfall); they are different quantities and must not be presented as the same number.
 
@@ -759,13 +762,28 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
 
         # Compliance score
         "compliance_summary": {
-            "overall_compliance_pct": computed_kpis.get("control_compliance_kpis", {}).get("overall_compliance_pct", "not available"),
-            "compliance_basis": computed_kpis.get("control_compliance_kpis", {}).get("compliance_basis", ""),
-            "requirements": {
-                "total": computed_kpis.get("control_compliance_kpis", {}).get("requirements_total"),
-                "healthy": computed_kpis.get("control_compliance_kpis", {}).get("requirements_healthy"),
-                "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("requirements_at_risk"),
-                "failing": computed_kpis.get("control_compliance_kpis", {}).get("requirements_failing")
+            # Two scopes, kept apart: the weekly metrics cover the whole control estate;
+            # the detail files are a watch list of key controls and requirements.
+            "estate_wide": {
+                "scope": "whole control estate, from the latest week of the weekly metrics file",
+                "week_start": (context.get("security_metrics") or [{}])[-1].get("week_start"),
+                "compliance_score_pct": (context.get("security_metrics") or [{}])[-1].get("compliance_score_pct", "not available"),
+                "controls_effective_pct": (context.get("security_metrics") or [{}])[-1].get("controls_effective_pct", "not available")
+            },
+            "watch_list": {
+                "scope": "the tracked requirements and key controls in the detail files, not the whole estate",
+                "requirements": {
+                    "total": computed_kpis.get("control_compliance_kpis", {}).get("requirements_total"),
+                    "healthy": computed_kpis.get("control_compliance_kpis", {}).get("requirements_healthy"),
+                    "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("requirements_at_risk"),
+                    "failing": computed_kpis.get("control_compliance_kpis", {}).get("requirements_failing")
+                },
+                "key_controls": {
+                    "total": len(context.get("controls", [])),
+                    "healthy": computed_kpis.get("control_compliance_kpis", {}).get("healthy_count"),
+                    "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("at_risk_count"),
+                    "failing": computed_kpis.get("control_compliance_kpis", {}).get("failing_count")
+                }
             },
             "by_framework": computed_kpis.get("control_compliance_kpis", {}).get("by_framework", {}),
             "frameworks_at_risk": [
@@ -885,7 +903,9 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "security_debt_count": m.get("security_debt_count"),
                     "critical_vulns": m.get("critical_vulns_open"),
                     "sla_breaches": m.get("sla_breach_count"),
-                    "mean_time_to_patch_days": m.get("mean_time_to_patch_days")
+                    "mean_time_to_patch_days": m.get("mean_time_to_patch_days"),
+                    "controls_effective_pct_estate_wide": m.get("controls_effective_pct"),
+                    "compliance_score_pct_estate_wide": m.get("compliance_score_pct")
                 }
                 for m in context.get("security_metrics", [])
             ]
