@@ -33,8 +33,7 @@ jobs:
 
       - name: Generate fresh executive report
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: gpt-4o
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           python src/main_v2.py
         continue-on-error: true
@@ -70,10 +69,10 @@ jobs:
               f.write('<div class="status"><strong>⚠️ No reports generated yet</strong></div>')
               f.write('<p>The Status Summarizer Bot is configured but no reports have been generated.</p>')
               f.write('<h2>To generate reports:</h2><ol class="steps">')
-              f.write('<li>Add your <code>OPENAI_API_KEY</code> to GitHub repository secrets</li>')
+              f.write('<li>Add your <code>ANTHROPIC_API_KEY</code> to GitHub repository secrets</li>')
               f.write('<li>Push to main branch or trigger the workflow manually</li>')
               f.write('<li>The bot will generate a fresh executive report automatically</li>')
-              f.write('</ol><p><small>Powered by OpenAI GPT-4 | Status Summarizer Bot v2.0</small></p>')
+              f.write('</ol><p><small>Status Summarizer Bot v2.0</small></p>')
               f.write('</div></body></html>')
           PYSCRIPT
           fi

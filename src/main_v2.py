@@ -12,7 +12,7 @@ import pandas as pd
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
-from openai import OpenAI
+from anthropic import Anthropic
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
@@ -33,13 +33,44 @@ from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-gr
 load_dotenv()
 
 # Configuration
-MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
-API_KEY = os.getenv("OPENAI_API_KEY")
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 if not API_KEY:
-    raise EnvironmentError("❌ Missing OPENAI_API_KEY — set it in your .env file.")
+    raise EnvironmentError("❌ Missing ANTHROPIC_API_KEY — set it in your .env file.")
 
-client = OpenAI(api_key=API_KEY)
+client = Anthropic(api_key=API_KEY)
+
+
+def call_model(prompt: str, system: Optional[str] = None, model: Optional[str] = None,
+               max_tokens: int = 2000) -> str:
+    """
+    Single entry point for every model call in this file (Anthropic Messages API).
+
+    Args:
+        prompt: The user prompt
+        system: Optional system prompt
+        model: Model ID; defaults to MODEL
+        max_tokens: Cap on generated tokens
+
+    Returns:
+        The model's text reply
+    """
+    kwargs: Dict[str, Any] = {
+        "model": model or MODEL,
+        "max_tokens": max_tokens,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    if system:
+        kwargs["system"] = system
+
+    response = client.messages.create(**kwargs)
+
+    if response.stop_reason == "max_tokens":
+        print(f"   ⚠ Reply hit the max_tokens cap ({max_tokens}) and may be cut off")
+
+    # A reply can hold non-text blocks (such as thinking); keep only the text.
+    return "".join(block.text for block in response.content if block.type == "text").strip()
 
 
 def load_config(config_path: str = "config.yaml") -> Dict[str, Any]:
@@ -3753,7 +3784,7 @@ Generate the markdown report now.
 
 def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str = None) -> str:
     """
-    Call OpenAI to generate the summary.
+    Call the model to generate the summary.
 
     Args:
         combined_data: Combined text from all sources
@@ -3767,30 +3798,23 @@ def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str 
 
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
     max_tokens = ai_config.get("max_tokens", 2000)
 
     print(f"\n🤖 Generating summary with {model}...")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system="You are an expert Technical Program Manager who creates crisp, actionable executive summaries.",
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": "You are an expert Technical Program Manager who creates crisp, actionable executive summaries."
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
     )
 
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], scenario: Optional[str] = None) -> str:
     """
-    Call OpenAI to generate summary from structured risk context (v2 for Platinum scenarios).
+    Call the model to generate summary from structured risk context (v2 for Platinum scenarios).
 
     Args:
         risk_context: Structured risk context from build_risk_context()
@@ -3806,34 +3830,27 @@ def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], s
     # Use same AI config as v1
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
     max_tokens = ai_config.get("max_tokens", 2000)
 
     print(f"\n🤖 Generating Platinum-tier risk analysis with {model}...")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system=(
+            "You are a senior Customer Experience Risk Advisor for Aurora National Bank. "
+            "You create consulting-grade, board-ready executive risk assessments with McKinsey-level clarity and rigor. "
+            "Your reports inform multi-million dollar resource allocation decisions for C-level executives.\n\n"
+            "CRITICAL OUTPUT RULES:\n"
+            "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
+            "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
+            "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
+            "• Start immediately with the first markdown heading"
+        ),
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a senior Customer Experience Risk Advisor for Aurora National Bank. "
-                    "You create consulting-grade, board-ready executive risk assessments with McKinsey-level clarity and rigor. "
-                    "Your reports inform multi-million dollar resource allocation decisions for C-level executives.\n\n"
-                    "CRITICAL OUTPUT RULES:\n"
-                    "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
-                    "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
-                    "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
-                    "• Start immediately with the first markdown heading"
-                )
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
     )
 
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, Any], scenario: str) -> str:
@@ -3928,43 +3945,35 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     prompt = build_data_driven_cyber_prompt(context, config, scenario)
 
 
-    # Use OpenAI to generate the report
+    # Call the model to generate the report
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
     max_tokens = ai_config.get("max_tokens", 4000)  # Longer for cyber reports
 
     print(f"   Model: {model}")
-    print(f"   Temperature: {temperature}")
     print(f"   Max tokens: {max_tokens}")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system=(
+            "You are a Chief Information Security Officer (CISO) and elite cybersecurity management consultant. "
+            "You create board-ready security program intelligence reports with exceptional clarity, rigor, and business acumen. "
+            "Your reports inform multi-million dollar security investment decisions and risk mitigation strategies for Fortune 500 executives.\n\n"
+            "CRITICAL OUTPUT RULES:\n"
+            "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
+            "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
+            "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
+            "• Start immediately with the first markdown heading\n"
+            "• Use professional, executive-level language\n"
+            "• Separate facts (from data) from interpretation (your analysis)\n"
+            "• Quantify everything: use dollars, percentages, counts, dates"
+        ),
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a Chief Information Security Officer (CISO) and elite cybersecurity management consultant. "
-                    "You create board-ready security program intelligence reports with exceptional clarity, rigor, and business acumen. "
-                    "Your reports inform multi-million dollar security investment decisions and risk mitigation strategies for Fortune 500 executives.\n\n"
-                    "CRITICAL OUTPUT RULES:\n"
-                    "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
-                    "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
-                    "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
-                    "• Start immediately with the first markdown heading\n"
-                    "• Use professional, executive-level language\n"
-                    "• Separate facts (from data) from interpretation (your analysis)\n"
-                    "• Quantify everything: use dollars, percentages, counts, dates"
-                )
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
     )
 
     print("   ✓ Report generated successfully\n")
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = None) -> str:
@@ -4904,13 +4913,8 @@ Generate the executive summary now:"""
 
     # Call LLM
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=500
-        )
-        summary = response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=500)
+        summary = reply_text
         print(f"    ✓ Generated executive summary ({len(summary)} chars, ~{len(summary.split())} words)")
         return summary
     except Exception as e:
@@ -5085,13 +5089,8 @@ def _generate_section(section_name: str, data: str, instructions: str) -> str:
 Generate the section now:"""
 
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=300
-        )
-        return response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=300)
+        return reply_text
     except Exception as e:
         print(f"    ✗ Error generating {section_name}: {e}")
         return f"## {section_name}\n\n[Error generating section]"
@@ -5158,13 +5157,8 @@ def generate_cyber_decisions_block(prioritized: Dict[str, Any], config: Dict[str
 Generate the decisions block now:"""
 
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=400
-        )
-        decisions = response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=400)
+        decisions = reply_text
         print(f"    ✓ Generated decisions block ({len(decisions)} chars)")
         return decisions
     except Exception as e:

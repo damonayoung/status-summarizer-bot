@@ -9,7 +9,7 @@ Status reporting is synthesis. A TPM reads Jira, Slack, meeting notes, the CRM, 
 The pipeline has three parts:
 
 - **Ingest.** Readers for meeting notes (plain text), Jira and Slack exports (JSON), and CSV exports of whatever a scenario's program produces: Jira, Wrike, Slack, Gmail, HubSpot, Confluence, calendar, risk registers, stakeholder lists, sentiment metrics, incident logs, vulnerability findings, control audits, compliance findings, and financial exposure tables. Every reader works from a file on disk. None connects to a live system.
-- **Synthesize.** One call per report to the OpenAI chat completions API. The model comes from `OPENAI_MODEL` or `config.yaml` and defaults to `gpt-4o`. The prompt asks for a fixed set of executive sections, listed per scenario in `config.yaml`.
+- **Synthesize.** One call per report to the Anthropic Messages API. The model is set in `config.yaml` (`ai.model`), falling back to `ANTHROPIC_MODEL`, and defaults to `claude-sonnet-5-5`. The prompt asks for a fixed set of executive sections, listed per scenario in `config.yaml`.
 - **Render.** A Markdown report and an HTML report built from a template, with matplotlib charts for the two risk scenarios. The chart code and the context builders that feed it are deterministic and never call the model. The model's narrative always lands in the Markdown report. The weekly and cyber HTML pages carry it too; the CX HTML page is charts and computed figures only and has no narrative slot.
 
 The EBITDA waterfalls are deterministic. They take exposure figures from a risk register and derive a baseline, a set of named drags (revenue leakage, penalties, downtime, operating-expense drag, and so on), and a final figure, so each named risk maps to a dollar amount. The coefficients (a $50M or $100M baseline, a 30% penalty likelihood, and so on) are illustrative assumptions written into the code, not calibrated figures.
@@ -40,7 +40,7 @@ There is no test suite. `dev-requirements.txt` lists pytest, ruff, and black, bu
 
 ## Install
 
-Developed on Python 3.13. Requires an OpenAI API key for every report-producing path.
+Developed on Python 3.13. Requires an Anthropic API key for every report-producing path.
 
 ```bash
 git clone https://github.com/damonayoung/status-summarizer-bot.git
@@ -48,7 +48,7 @@ cd status-summarizer-bot
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # then set OPENAI_API_KEY
+cp .env.example .env   # then set ANTHROPIC_API_KEY
 ```
 
 ## Run
@@ -63,11 +63,11 @@ Each writes a dated `.md` and `.html` report to `output/`, and the two risk scen
 
 `demo_stage1_context_builder.py` runs the cyber scenario's context builder on its own, needs no key, and prints the computed metrics without writing files. `demo_stage2_prioritization.py` imports the main pipeline, so it needs a key, and it stops partway through an unfinished stage. `src/main.py` is the original single-source version and summarizes only the meeting notes file.
 
-A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `OPENAI_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. Setup notes are in `.github/PAGES_SETUP.md`.
+A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `ANTHROPIC_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. Setup notes are in `.github/PAGES_SETUP.md`.
 
 ## Configuration
 
-`config.yaml` holds the data-source paths, the model and temperature, the report sections, the output formats, and the three scenario definitions. `.env.example` lists the environment variables. The sections under `distribution`, `realtime`, and `advanced` describe intended features and are not implemented.
+`config.yaml` holds the data-source paths, the model and token cap, the report sections, the output formats, and the three scenario definitions. `.env.example` lists the environment variables. The sections under `distribution`, `realtime`, and `advanced` describe intended features and are not implemented.
 
 ## Layout
 

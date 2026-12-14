@@ -1,18 +1,18 @@
 import os
 import datetime
 from dotenv import load_dotenv
-from openai import OpenAI
+from anthropic import Anthropic
 
-# Load your .env file (contains OPENAI_API_KEY and OPENAI_MODEL)
+# Load your .env file (contains ANTHROPIC_API_KEY and, optionally, ANTHROPIC_MODEL)
 load_dotenv()
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
-API_KEY = os.getenv("OPENAI_API_KEY")
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 if not API_KEY:
-    raise EnvironmentError("❌ Missing OPENAI_API_KEY — set it in your .env file.")
+    raise EnvironmentError("❌ Missing ANTHROPIC_API_KEY — set it in your .env file.")
 
-client = OpenAI(api_key=API_KEY)
+client = Anthropic(api_key=API_KEY)
 
 INPUT_FILE = "sample_data/meeting_notes.txt"
 OUTPUT_DIR = "output"
@@ -25,7 +25,7 @@ def read_text(path: str) -> str:
 
 
 def summarize(text: str) -> str:
-    """Call OpenAI to summarize meeting or project notes."""
+    """Call the model to summarize meeting or project notes."""
     prompt = f"""You are a Technical Program Manager AI assistant.
 Summarize the following notes into a brief weekly report with:
 - Highlights
@@ -36,15 +36,14 @@ Summarize the following notes into a brief weekly report with:
 Notes:
 {text}
 """
-    response = client.chat.completions.create(
+    response = client.messages.create(
         model=MODEL,
-        messages=[
-            {"role": "system", "content": "You create crisp TPM executive summaries."},
-            {"role": "user", "content": prompt},
-        ],
-        temperature=0.3,
+        max_tokens=2000,
+        system="You create crisp TPM executive summaries.",
+        messages=[{"role": "user", "content": prompt}],
     )
-    return response.choices[0].message.content.strip()
+    # A reply can hold non-text blocks (such as thinking); keep only the text.
+    return "".join(block.text for block in response.content if block.type == "text").strip()
 
 
 def write_markdown(summary: str) -> str:

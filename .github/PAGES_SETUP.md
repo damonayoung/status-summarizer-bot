@@ -6,17 +6,17 @@ Before the "Publish Executive Brief to Pages" workflow can run successfully, you
 
 ---
 
-## 1. Add OpenAI API Key Secret
+## 1. Add Anthropic API Key Secret
 
-The workflow needs your OpenAI API key to generate fresh reports.
+The workflow needs your Anthropic API key to generate fresh reports.
 
 ### Steps:
 
 1. Go to your repository on GitHub
 2. Click **Settings** → **Secrets and variables** → **Actions**
 3. Click **New repository secret**
-4. Name: `OPENAI_API_KEY`
-5. Value: Your OpenAI API key (starts with `sk-...`)
+4. Name: `ANTHROPIC_API_KEY`
+5. Value: Your Anthropic API key (created in the Claude Console; starts with `sk-ant-...`)
 6. Click **Add secret**
 
 **Security Note:** Never commit your API key to the repository. GitHub Secrets are encrypted and only accessible during workflow runs.
@@ -65,7 +65,7 @@ The workflow runs automatically when:
 
 ```yaml
 # Generate fresh executive report
-- Uses your OPENAI_API_KEY secret
+- Uses your ANTHROPIC_API_KEY secret
 - Runs the multi-source summarizer (main_v2.py)
 - Creates HTML report in output/ directory
 - If generation fails, continues to deployment (graceful degradation)
@@ -98,7 +98,7 @@ After the workflow completes:
 
 ### If Report Generation Fails
 
-If the OpenAI API call fails (quota exceeded, invalid key, etc.):
+If the Anthropic API call fails (quota exceeded, invalid key, etc.):
 - The workflow will show a warning but continue
 - It will deploy the most recent existing HTML file
 - If no HTML files exist, it will deploy a placeholder page explaining setup steps
@@ -110,9 +110,9 @@ If the OpenAI API call fails (quota exceeded, invalid key, etc.):
 ### "No reports generated yet" placeholder shows
 
 **Possible causes:**
-1. `OPENAI_API_KEY` secret not set → Add it in repository settings
+1. `ANTHROPIC_API_KEY` secret not set → Add it in repository settings
 2. API key is invalid → Verify key is correct and active
-3. API quota exceeded → Check OpenAI account billing
+3. API quota exceeded → Check billing in the Claude Console
 4. No HTML files in `output/` directory → Run `python src/main_v2.py` locally first
 
 **Quick fix:**
@@ -128,8 +128,8 @@ git push
 
 **Check:**
 1. GitHub Actions logs: Repository → Actions → Latest workflow run
-2. Look for OpenAI API errors in the "Generate fresh executive report" step
-3. Verify `OPENAI_API_KEY` secret is set correctly
+2. Look for Anthropic API errors in the "Generate fresh executive report" step
+3. Verify `ANTHROPIC_API_KEY` secret is set correctly
 
 **Note:** The workflow uses `continue-on-error: true` for report generation, so even if this step fails, deployment will continue with existing files.
 
@@ -157,16 +157,7 @@ To use a different script:
 
 ### Change Model
 
-The workflow uses `gpt-4o` by default. To use a cheaper model:
-
-```yaml
-- name: Generate fresh executive report
-  env:
-    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-    OPENAI_MODEL: gpt-4o-mini  # Cheaper alternative
-  run: |
-    python src/main_v2.py
-```
+The model is set in `config.yaml` under `ai.model` and defaults to `claude-sonnet-5-5`. To use a different Claude model, change that value and push.
 
 ### Deploy Specific File
 
@@ -200,15 +191,14 @@ To always deploy a specific file instead of the latest:
 
 ## 💰 Cost Considerations
 
-### OpenAI API Usage
+### Anthropic API Usage
 
 Each workflow run that generates a report will:
-- Call OpenAI API once (multi-source summarization)
-- Cost approximately $0.01-$0.05 per run (with gpt-4o)
-- Monthly cost: ~$1-5 (if running weekly)
+- Call Anthropic API once (multi-source summarization)
+- Cost depends on the model's per-token price and the report length; see Anthropic's pricing page
 
 **Cost Optimization:**
-- Use `gpt-4o-mini` model instead (10x cheaper)
+- Set a cheaper Claude model in `config.yaml`
 - Only generate reports weekly instead of on every push
 - Use schedule trigger instead of push trigger
 
@@ -229,7 +219,7 @@ on:
 
 Before expecting the workflow to succeed:
 
-- [ ] `OPENAI_API_KEY` added to repository secrets
+- [ ] `ANTHROPIC_API_KEY` added to repository secrets
 - [ ] GitHub Pages enabled with source "GitHub Actions"
 - [ ] At least one push to main branch after setup
 - [ ] Workflow run completed successfully
