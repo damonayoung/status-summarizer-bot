@@ -27,6 +27,7 @@ from context import build_ebitda_context
 # repository; they are imported lazily where used so the other scenarios still run.
 from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
 from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
+from faithfulness import UnfaithfulReportError, check_cx_report, find_config_value
 
 
 
@@ -4069,6 +4070,57 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     return summary_text
 
 
+def enforce_cx_faithfulness(summary: str, risk_context: Dict[str, Any], config: Dict[str, Any],
+                            scenario: str, output_dir: str = "output") -> List[str]:
+    """
+    Check a CX report against its inputs before it is written.
+
+    Every dollar amount, percentage, record ID and heat-map cell in the report
+    must trace to the context the model was given (see src/faithfulness.py).
+    What happens when something does not is set by `faithfulness.mode` in
+    config.yaml:
+
+      fail (default)  save the report under <output_dir>/rejected/ with the list
+                      of problems, and raise UnfaithfulReportError so no report
+                      is published
+      warn            print the problems and carry on
+      off             skip the check
+
+    Returns the list of problems (empty when the report passes or the check is off).
+    """
+    mode = str(config.get("faithfulness", {}).get("mode", "fail")).lower()
+    if mode == "off":
+        return []
+
+    prompt = _build_platinum_risk_prompt(risk_context, config, scenario)
+    baseline = find_config_value(config.get("scenarios", {}).get(scenario, {}), "baseline_index")
+    problems = check_cx_report(summary, risk_context, prompt, sentiment_baseline=baseline)
+
+    if not problems:
+        print("   ✓ Faithfulness check passed: every checked figure, record ID and heat-map cell traces to the inputs")
+        return []
+
+    print(f"\n⚠️  Faithfulness check: {len(problems)} statement(s) could not be traced to the inputs")
+    for problem in problems:
+        print(f"   - {problem}")
+
+    if mode == "warn":
+        print("   Continuing because faithfulness.mode is 'warn'.")
+        return problems
+
+    rejected_dir = os.path.join(output_dir, "rejected")
+    os.makedirs(rejected_dir, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    rejected_path = os.path.join(rejected_dir, f"{scenario}_{stamp}.md")
+    with open(rejected_path, "w", encoding="utf-8") as handle:
+        handle.write("<!-- Rejected by the faithfulness check. Not a published report.\n")
+        handle.write("\n".join(problems))
+        handle.write("\n-->\n\n")
+        handle.write(summary)
+    print(f"   The report was not published. It is saved for review at {rejected_path}")
+    raise UnfaithfulReportError(problems)
+
+
 def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = None) -> str:
     """Write summary to Markdown file."""
     # Get output config from scenario or default
@@ -5390,6 +5442,9 @@ def main(scenario: str = None):
         # Generate AI summary
         summary = summarize_with_ai_v2(risk_context, config, scenario)
 
+        # Refuse to publish a report whose figures do not trace to its inputs
+        enforce_cx_faithfulness(summary, risk_context, config, scenario, output_dir)
+
         # Write outputs with chart paths for Day 2
         print("\n📝 Writing outputs...")
         outputs = []
@@ -5531,4 +5586,8 @@ if __name__ == "__main__":
         else:
             scenario_arg = sys.argv[1]
 
-    main(scenario=scenario_arg)
+    try:
+        main(scenario=scenario_arg)
+    except UnfaithfulReportError as error:
+        print(f"\n❌ {error}. No report was written.")
+        sys.exit(1)

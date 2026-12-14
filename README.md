@@ -65,6 +65,14 @@ Each writes a dated `.md` and `.html` report to `output/`, and the two risk scen
 
 A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `ANTHROPIC_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. With the secret, a failed report run fails the workflow instead of publishing. Setup notes are in `.github/PAGES_SETUP.md`.
 
+## Faithfulness check
+
+Before a CX risk report is written, `src/faithfulness.py` compares it with the inputs the model was given. Every dollar amount must be a risk's exposure, a sum of exposures, or a figure stated in the prompt. Every percentage must be stated in the prompt, a share of total exposure, or a change between two values of the same weekly metric. Every risk, Jira, Wrike, HubSpot, and Confluence ID must exist in the loaded data. Every heat-map cell must agree with the register's impact and likelihood for the risks it names, counts, or totals.
+
+If anything fails, the run stops with a non-zero exit, nothing is written to the normal output path, and the report is saved under `output/rejected/` with the list of problems at the top. `faithfulness.mode` in `config.yaml` can be set to `warn` (print and publish) or `off`.
+
+The check covers the CX scenario only. The weekly and cyber reports are not checked. Run against the eight CX reports generated during development, it rejected the seven that had a wrong heat map and passed the one that did not.
+
 ## Tests
 
 ```bash
@@ -77,9 +85,9 @@ The suite makes no model calls and needs no API key; it runs in a few seconds an
 - **The model call.** A reply cut off at the token cap raises an error and is not written out as a report; the request carries no `temperature`.
 - **The computed inputs.** Counts the cyber and CX scenarios compute (SLA breaches, control gaps, overdue tasks, exposure totals, each risk's impact level) are compared with counts taken directly from the sample files.
 - **The HTML pages.** Section titles survive whichever heading level the model uses, inline formatting is converted, and tags balance.
-- **The committed sample report.** `tests/faithfulness.py` checks that every dollar amount, percentage, and record ID in the model-written CX report traces to the inputs the model was given, and that its heat map places each risk where the register does.
+- **The committed sample report and the gate.** `src/faithfulness.py` checks that every dollar amount, percentage, and record ID in the model-written CX report traces to the inputs the model was given, and that its heat map places each risk where the register does. Further tests cover the gate that applies the same check to every new CX report.
 
-The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. It runs on the one committed report, not on each new run. Building the cyber inputs also renders that scenario's charts into `output/charts/`.
+The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. Building the cyber inputs also renders that scenario's charts into `output/charts/`.
 
 ## Configuration
 
@@ -95,6 +103,7 @@ src/context/                EBITDA waterfall context builder (CX scenario)
 src/charts/                 chart generators (CX scenario)
 src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py,
 src/cyber_schema.py         context, charts, prompt, and column adapter for the cyber scenario
+src/faithfulness.py         checks a model-written CX report against its inputs
 templates/                  HTML report template
 tests/                      test suite (no model calls)
 sample_data/                synthetic inputs for the three scenarios
