@@ -20,7 +20,7 @@ Three sample scenarios run through the same engine. All data is synthetic and de
 
 1. **Weekly program status** (default). Meeting notes, a Jira export, and Slack threads for a platform engineering program. Produces the report only, no charts.
 2. **Sentient CX risk radar.** An AI customer-experience program. Eleven CSV exports covering delivery, sentiment, stakeholders, and risk exposure. Produces the report plus a sentiment trend, complaints and escalations, exposure by risk, an impact-versus-likelihood heat map, and an EBITDA waterfall.
-3. **Sentient Cyber PMO.** The same reporting applied to a security program: its own delivery signals are an incident log, a vulnerability backlog, control audit results, program tasks, compliance findings, and a financial exposure table. Produces the report plus incident trend, vulnerability severity, exposure by domain, MTTR by severity, an incident funnel, and an EBITDA waterfall. Four further charts (control health, patch aging, compliance score, domain maturity) are skipped because the sample files lack the columns they read.
+3. **Sentient Cyber PMO.** The same reporting applied to a security program: its own delivery signals are an incident log, a vulnerability backlog, control audit results, program tasks, compliance findings, and a financial exposure table. Produces the report plus incident trend, vulnerability severity, patch aging, exposure by domain, MTTR by severity, an incident funnel, and an EBITDA waterfall. Three further charts (control health, compliance score, domain maturity) are skipped because the sample files carry no maturity or per-framework scores.
 
 ## Sample output
 
@@ -34,7 +34,7 @@ The cyber scenario's waterfall is at `docs/sample_output/sentient_cyber_pmo/cybe
 
 Working prototype on synthetic sample data. No client data is present. There are no live integrations; every source is an export file. The project is not actively maintained.
 
-The cyber scenario's sample files and parts of its code disagree on column names, so some metrics and the four charts noted above remain skipped with a warning rather than computed. A stakeholder map in the CX scenario is wired in but never renders for the same reason.
+The cyber scenario's sample files use different column names from the ones its code was written against. `src/cyber_schema.py` maps one onto the other and derives SLA breaches, control gaps, and overdue tasks from what the files state; values the files do not carry (CVE IDs, control maturity scores, task priority) are reported as not available, and the three charts noted above stay skipped. Overdue counts are measured to the `as_of_date` set for the scenario in `config.yaml`, not to the day the report is generated. A stakeholder map in the CX scenario is wired in but never renders because its sample file lacks the columns it reads.
 
 There is no test suite. `dev-requirements.txt` lists pytest, ruff, and black, but no tests ship in the repository.
 
@@ -77,8 +77,8 @@ src/main.py                 single-source original
 src/ingestors/              file readers, one per source type
 src/context/                EBITDA waterfall context builder (CX scenario)
 src/charts/                 chart generators (CX scenario)
-src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py
-                            context, charts, and prompt for the cyber scenario
+src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py,
+src/cyber_schema.py         context, charts, prompt, and column adapter for the cyber scenario
 templates/                  HTML report template
 sample_data/                synthetic inputs for the three scenarios
 docs/sample_output/         charts rendered from the sample data

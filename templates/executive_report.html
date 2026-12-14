@@ -4128,6 +4128,7 @@
       <div class="meta">
         <p><strong>Date:</strong> {{date}}</p>
         <p><strong>Scenario:</strong> {{scenario|default('sentient_cyber_pmo')}}</p>
+        {% if as_of_date %}<p><strong>Data as of:</strong> {{ as_of_date }}</p>{% endif %}
       </div>
     </header>
 
@@ -4318,7 +4319,7 @@
                 <span class="metric-value">{{ threat.time_to_detect }}h</span>
               </div>
               <div class="metric-box">
-                <span class="metric-label">Time to Contain</span>
+                <span class="metric-label">Time to Resolve</span>
                 <span class="metric-value">{{ threat.time_to_contain }}h</span>
               </div>
             </div>
@@ -4672,7 +4673,7 @@
               </tbody>
             </table>
             {% else %}
-            <p class="heatmap-placeholder">Risk heatmap data not available. Enable structured risk context to populate.</p>
+            <p class="heatmap-placeholder">The impact and likelihood grid is in the Cyber Risk Map section below.</p>
             {% endif %}
           </div>
         </div>
@@ -4777,10 +4778,11 @@
         <h3>Key Risk Concentration Insights</h3>
         <ul>
           <li><strong>High-Severity Cluster:</strong>
-            {{ cyber_risk_matrix.cells.get('Critical_Likely', {}).get('count', 0) +
-               cyber_risk_matrix.cells.get('Critical_Certain', {}).get('count', 0) +
-               cyber_risk_matrix.cells.get('High_Likely', {}).get('count', 0) }}
-            risks in critical/high impact + likely/certain quadrants requiring immediate action
+            {{ cyber_risk_matrix.cells.get('High_High', {}).get('count', 0) +
+               cyber_risk_matrix.cells.get('High_Critical', {}).get('count', 0) +
+               cyber_risk_matrix.cells.get('Critical_High', {}).get('count', 0) +
+               cyber_risk_matrix.cells.get('Critical_Critical', {}).get('count', 0) }}
+            risks rated High or Critical on both impact and likelihood
           </li>
           <li><strong>Largest Exposure Cell:</strong> Review risks with combined
             ${{ (cyber_risk_matrix.cells.values()|map(attribute='exposure_millions')|max) }}M exposure
@@ -4997,7 +4999,7 @@
       <div class="methodology-footer">
         <h3>📋 Methodology & Assumptions</h3>
         <ul class="methodology-list">
-          <li><strong>Data sources:</strong> 11 CSV exports (risks, vulnerabilities, incidents, controls, metrics, threat intel) as of {{ date }}</li>
+          <li><strong>Data sources:</strong> 11 CSV exports (risks, vulnerabilities, incidents, controls, metrics, threat intel) as of {{ as_of_date or date }}</li>
           <li><strong>Assumptions:</strong> Impact coefficients, SLA thresholds and scoring weights are illustrative assumptions written into the code, not calibrated figures (see README).</li>
         </ul>
       </div>
@@ -5021,7 +5023,7 @@
         <!-- Format: [#]. **[Action]** | Owner: [Role] | Timeframe: [< X days] | Domain: [CISSP] | Addresses: [RiskID/Driver + $X.XM] -->
         <div class="recommendations-list">
           <!-- This will be populated from AI-generated markdown in the main content block -->
-          <!-- The recommendations are part of Section 8 and will appear in {{ content|safe }} above -->
+          <!-- The recommendations are part of Section 8 of the narrative above -->
         </div>
       </div>
 
@@ -5036,7 +5038,7 @@
         <!-- Format: **Decision**: [Action] | **Owner**: [Name + Role] | **By**: [Date] | **Context**: [RiskID + exposure] -->
         <div class="decisions-bullets">
           <!-- This will be populated from AI-generated markdown in the main content block -->
-          <!-- The decisions are part of Section 8 and will appear in {{ content|safe }} above -->
+          <!-- The decisions are part of Section 8 of the narrative above -->
         </div>
       </div>
     </section>

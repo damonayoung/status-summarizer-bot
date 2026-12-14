@@ -254,6 +254,10 @@ scenarios:
       Day 3: AI-driven security program orchestration dashboard with threat landscape,
       control effectiveness, security debt, vulnerability posture, and governance drift analysis.
 
+    # The date the sample data describes (vulnerability ages are measured to it).
+    # Overdue counts and the report's stated date use this, not today's date.
+    as_of_date: "2025-12-02"
+
     # Data sources specific to this scenario
     data_sources:
       security_risk_register:

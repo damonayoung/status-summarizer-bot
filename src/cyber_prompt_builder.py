@@ -631,7 +631,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
     # Build summary
     summary = {
         "scenario_title": context.get("scenario_title", "Cyber PMO"),
-        "report_date": datetime.now().strftime("%Y-%m-%d"),
+        # The date the data describes, not the day the report is generated
+        "report_date": context.get("as_of_date") or datetime.now().strftime("%Y-%m-%d"),
 
         # Risk register summary with actual RiskIDs and amounts
         "risk_register_summary": {
