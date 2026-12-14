@@ -65,6 +65,22 @@ Each writes a dated `.md` and `.html` report to `output/`, and the two risk scen
 
 A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `ANTHROPIC_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. With the secret, a failed report run fails the workflow instead of publishing. Setup notes are in `.github/PAGES_SETUP.md`.
 
+## Tests
+
+```bash
+pip install -r dev-requirements.txt
+python -m pytest
+```
+
+The suite makes no model calls and needs no API key; it runs in a few seconds and on every push and pull request. It covers four things:
+
+- **The model call.** A reply cut off at the token cap raises an error and is not written out as a report; the request carries no `temperature`.
+- **The computed inputs.** Counts the cyber and CX scenarios compute (SLA breaches, control gaps, overdue tasks, exposure totals, each risk's impact level) are compared with counts taken directly from the sample files.
+- **The HTML pages.** Section titles survive whichever heading level the model uses, inline formatting is converted, and tags balance.
+- **The committed sample report.** `tests/faithfulness.py` checks that every dollar amount, percentage, and record ID in the model-written CX report traces to the inputs the model was given, and that its heat map places each risk where the register does.
+
+The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. It runs on the one committed report, not on each new run. Building the cyber inputs also renders that scenario's charts into `output/charts/`.
+
 ## Configuration
 
 `config.yaml` holds the data-source paths, the model and token cap, the report sections, the output formats, and the three scenario definitions. `.env.example` lists the environment variables.
@@ -80,6 +96,7 @@ src/charts/                 chart generators (CX scenario)
 src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py,
 src/cyber_schema.py         context, charts, prompt, and column adapter for the cyber scenario
 templates/                  HTML report template
+tests/                      test suite (no model calls)
 sample_data/                synthetic inputs for the three scenarios
 docs/sample_output/         charts rendered from the sample data
 config.yaml                 sources, model, sections, scenarios

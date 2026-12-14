@@ -1,0 +1,91 @@
+"""
+The cyber scenario's computed inputs, checked against counts taken directly
+from the sample files.
+"""
+
+import csv
+
+from conftest import SAMPLE_DATA
+
+CYBER = SAMPLE_DATA / "day3_cyber"
+
+
+def read(name):
+    with open(CYBER / name, newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_as_of_date_comes_from_config(cyber_context, config):
+    assert cyber_context["as_of_date"] == str(config["scenarios"]["sentient_cyber_pmo"]["as_of_date"])
+
+
+def test_sla_breaches_match_the_findings_file(cyber_context):
+    expected = {
+        row["VulnID"] for row in read("vulnerability_findings.csv")
+        if row["Status"].lower() not in {"closed", "resolved", "remediated", "fixed"}
+        and float(row["Age_Days"]) > float(row["SLA_Days"])
+    }
+    breached = {v["finding_id"] for v in cyber_context["vulnerabilities"] if v["is_sla_breach"]}
+
+    assert breached == expected
+    assert len(breached) == 8
+    assert cyber_context["computed_kpis"]["vulnerability_kpis"]["sla_breach_count"] == 8
+
+
+def test_control_gaps_are_the_failed_controls(cyber_context):
+    expected = {row["ControlID"] for row in read("security_controls.csv") if row["Status"] == "Fail"}
+    gaps = {gap["control_id"] for gap in cyber_context["control_gaps"]}
+
+    assert gaps == expected == {"CTRL-001", "CTRL-007", "CTRL-012"}
+
+
+def test_a_control_without_a_score_is_not_given_one(cyber_context):
+    assert all(control["maturity_score"] is None for control in cyber_context["controls"])
+
+
+def test_overdue_and_blocked_tasks(cyber_context):
+    tasks = cyber_context["program_tasks"]
+    overdue = {task["task_id"] for task in tasks if task["days_overdue"] > 0}
+    blocked = {task["task_id"] for task in tasks if task["blocked_by"] == "Blocker flagged"}
+    flagged_in_file = {row["TaskID"] for row in read("security_program_tasks.csv") if row["BlockerFlag"] == "Yes"}
+
+    assert overdue == {"TASK-002", "TASK-005", "TASK-010"}
+    assert blocked == flagged_in_file
+    assert len(blocked) == 4
+
+
+def test_one_incident_is_still_open(cyber_context):
+    incident_kpis = cyber_context["computed_kpis"]["incident_kpis"]
+    assert incident_kpis["total_incidents"] == 12
+    assert incident_kpis["open_incident_ids"] == ["INC-2025-010"]
+
+
+def test_gross_exposure_is_the_sum_of_the_financials_file(cyber_context):
+    expected = round(sum(float(row["ExposureMillions"]) for row in read("security_financials.csv")), 1)
+    assert round(float(cyber_context["ebitda_impact_components"]["gross_exposure_millions"]), 1) == expected
+
+
+def test_modeled_total_impact(cyber_context):
+    components = cyber_context["ebitda_impact_components"]
+    assert round(float(components["total_impact_millions"]), 1) == 26.3
+    assert round(float(components["baseline_ebitda_millions"]) - float(components["total_impact_millions"]), 1) == \
+        round(float(components["risk_adjusted_ebitda_millions"]), 1)
+
+
+def test_security_debt_counts_agree_with_the_detail(cyber_context):
+    debt = cyber_context["security_debt"]
+    assert debt["sla_breaches"] == 8
+    assert debt["control_gaps"] == 3
+    assert debt["overdue_tasks"] == 3
+
+
+def test_weekly_metrics_agree_with_the_findings_file(cyber_context):
+    """The last weekly row and the detail file must tell the same story."""
+    last_week = read("security_metrics.csv")[-1]
+    by_severity = {}
+    for vuln in cyber_context["vulnerabilities"]:
+        by_severity[vuln["severity"]] = by_severity.get(vuln["severity"], 0) + 1
+
+    assert int(last_week["sla_breach_count"]) == 8
+    assert int(last_week["critical_vulns_open"]) == by_severity["Critical"]
+    assert int(last_week["high_vulns_open"]) == by_severity["High"]
