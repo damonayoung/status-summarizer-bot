@@ -79,7 +79,8 @@ output:
 
 # Scenarios - Alternative report configurations
 # Check each model-written report against its inputs before it is written.
-# Applies to the sentient_cx_risk_radar scenario; the other two are not checked yet.
+# Applies to the weekly status report and the sentient_cx_risk_radar scenario;
+# the cyber scenario is not checked yet.
 #   fail  save the report under output/rejected/ and stop without publishing
 #   warn  print what could not be traced and publish anyway
 #   off   skip the check

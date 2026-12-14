@@ -290,3 +290,167 @@ def find_config_value(node: Any, key: str) -> Any:
         if found is not None:
             return found
     return None
+
+
+# ---------------------------------------------------------------------------
+# The weekly status scenario. Its inputs are free text (meeting notes, Jira,
+# Slack), so the check works from the text the model was given, not from a
+# computed context.
+# ---------------------------------------------------------------------------
+
+MONTHS = {name: number for number, names in enumerate(
+    [("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"), ("may",), ("jun", "june"),
+     ("jul", "july"), ("aug", "august"), ("sep", "sept", "september"), ("oct", "october"),
+     ("nov", "november"), ("dec", "december")], start=1) for name in names}
+_MONTH_NAMES = "|".join(sorted(MONTHS, key=len, reverse=True))
+WORDED_DATE = re.compile(rf"\b({_MONTH_NAMES})\.?\s+(\d{{1,2}})(?:\s*[-–]\s*(\d{{1,2}}))?\b", re.IGNORECASE)
+ISO_DATE = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
+TICKET_ID = re.compile(r"\b[A-Z]{2,6}-\d+\b")
+ANY_MONEY = re.compile(r"\$\s?(\d+(?:[.,]\d+)*)\s?(K|M|B|k|m|b)?\b")
+QUANTITY = re.compile(r"(?<![\w.$-])(\d+(?:,\d{3})*(?:\.\d+)?)(K|k)?(?![\w]|\.\d)")
+_DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+_SCALE = {"": 1, "k": 1e3, "m": 1e6, "b": 1e9}
+
+
+def dates_in(text: str) -> Set[Tuple[int, int]]:
+    """Every (month, day) a text mentions, in words or as an ISO date; a range gives both ends."""
+    found = set()
+    for month, day, range_end in WORDED_DATE.findall(text):
+        number = MONTHS[month.lower()]
+        for value in (day, range_end):
+            if value and 1 <= int(value) <= 31:
+                found.add((number, int(value)))
+    for _, month, day in ISO_DATE.findall(text):
+        found.add((int(month), int(day)))
+    return found
+
+
+def _plus_days(date: Tuple[int, int], days: int) -> Tuple[int, int]:
+    month, day = date
+    day += days
+    while day > _DAYS_IN_MONTH[month - 1]:
+        day -= _DAYS_IN_MONTH[month - 1]
+        month = month % 12 + 1
+    return month, day
+
+
+def unsupported_dates(report: str, sources: str) -> List[str]:
+    """
+    Dates the report states that the inputs do not.
+
+    A date exactly one week after a source date is accepted, because a status
+    report may restate "could slip a week" as the resulting date.
+    """
+    known = dates_in(sources)
+    allowed = known | {_plus_days(date, 7) for date in known}
+    names = [None, "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    problems = []
+    for number, line in _lines(report):
+        for month, day in sorted(dates_in(line) - allowed):
+            problems.append(f"line {number}: {names[month]} {day} is not a date in the inputs, or one week after one")
+    return problems
+
+
+def _quantities(line: str) -> List[float]:
+    values = []
+    for digits, suffix in QUANTITY.findall(line):
+        values.append(float(digits.replace(",", "")) * (1000 if suffix else 1))
+    return values
+
+
+def derivable_percents(sources: str) -> Set[float]:
+    """
+    Percentages that follow from two numbers stated on the same line of the
+    inputs: the change from one to the other, either way round, and one as a
+    share of the other ("42 points (up from 38)", "42/76 points").
+    """
+    derived = set()
+    for line in sources.splitlines():
+        values = [value for value in _quantities(line) if value > 0][:8]
+        for first, second in itertools.permutations(values, 2):
+            derived.add(abs(first - second) / second * 100)
+            if first <= second:
+                derived.add(first / second * 100)
+    return derived
+
+
+def _money_values(text: str) -> Set[float]:
+    values = set()
+    for digits, suffix in ANY_MONEY.findall(text):
+        values.add(round(float(digits.replace(",", "")) * _SCALE[suffix.lower()], 2))
+    return values
+
+
+def unsupported_weekly_money(report: str, sources: str) -> List[str]:
+    known = _money_values(sources)
+    problems = []
+    for number, line in _lines(report):
+        for digits, suffix in ANY_MONEY.findall(line):
+            value = round(float(digits.replace(",", "")) * _SCALE[suffix.lower()], 2)
+            if value not in known:
+                problems.append(f"line {number}: ${digits}{suffix} is not an amount in the inputs")
+    return problems
+
+
+def unknown_ticket_ids(report: str, sources: str) -> List[str]:
+    known = set(TICKET_ID.findall(sources))
+    problems = []
+    for number, line in _lines(report):
+        for ticket in TICKET_ID.findall(line):
+            if ticket not in known:
+                problems.append(f"line {number}: {ticket} does not exist in the inputs")
+    return problems
+
+
+PERSON = re.compile(r"(?:@|→\s|Assignee:\s|^\s+-\s)([A-Z][a-z]+) ([A-Z][a-z]+)(?=\s-\s|:|\s*$)", re.MULTILINE)
+_ROLE_WORDS = {"Team", "Lead", "Manager", "Leadership", "Scanner", "Officer", "Engineer", "Updates"}
+
+
+def people_in(sources: str) -> Set[Tuple[str, str]]:
+    """Full names the inputs attach to a ticket, a ticket comment or a Slack message."""
+    return {(first, last) for first, last in PERSON.findall(sources) if last not in _ROLE_WORDS}
+
+
+def unknown_surnames(report: str, sources: str) -> List[str]:
+    """
+    A first name from the inputs followed by a surname the inputs never use.
+
+    The inputs name people in full ("Mike Davis") and by first name ("Mike").
+    A report may use either, but must not attach a surname of its own.
+    """
+    people = people_in(sources)
+    first_names = {first for first, _ in people}
+    source_words = {word.lower() for word in re.findall(r"[A-Za-z]+", sources)}
+    problems = []
+    for number, line in _lines(report):
+        for first, second in re.findall(r"\b([A-Z][a-z]+) ([A-Z][a-z]+)\b", line):
+            if first in first_names and (first, second) not in people and second.lower() not in source_words:
+                problems.append(f"line {number}: \"{first} {second}\" is not a name in the inputs")
+    return problems
+
+
+def check_weekly_report(report: str, sources: str, prompt: Optional[str] = None) -> List[str]:
+    """
+    Check a weekly status report against the text it was written from.
+
+    `sources` is the combined notes, Jira and Slack text given to the model.
+    `prompt` is the full prompt; figures stated in its instructions (targets,
+    thresholds) count as given.
+
+    Checked: ticket IDs, dates, dollar amounts, percentages, and surnames.
+    Not checked: counts and other bare numbers, statuses, and who owns what.
+    """
+    given = sources + "\n" + (prompt or "")
+    # The report's own title line carries the day it was generated.
+    # The footer the pipeline appends is not the model's text either.
+    body = "\n".join(
+        "" if line.startswith("# ") or line.startswith("*Generated automatically") else line
+        for line in report.splitlines()
+    )
+
+    problems = unknown_ticket_ids(body, given)
+    problems += unsupported_dates(body, given)
+    problems += unsupported_weekly_money(body, given)
+    problems += unsupported_percents(body, percents_in_prompt(given) | derivable_percents(sources))
+    problems += unknown_surnames(body, sources)
+    return problems
