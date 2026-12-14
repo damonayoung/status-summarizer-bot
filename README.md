@@ -105,6 +105,10 @@ The suite makes no model calls and needs no API key; it runs in a few seconds an
 
 The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. Building the cyber inputs also renders that scenario's charts into `output/charts/`.
 
+## Dependencies
+
+`requirements.txt` pins each runtime package to an exact version; `dev-requirements.txt` adds the test and lint tools. The pinned set installs from prebuilt packages on Python 3.10 through 3.13, on Linux and on Apple-silicon Macs, and the test suite passes with it. Packages these depend on are not pinned. To upgrade, change a version, run the tests, and let the Tests workflow confirm it on the pull request.
+
 ## Configuration
 
 `config.yaml` holds the data-source paths, the model and token cap, the report sections, the output formats, and the three scenario definitions. `.env.example` lists the environment variables.
