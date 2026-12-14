@@ -70,5 +70,5 @@ def test_off_mode_skips_the_check(main_v2, cx_context, config, bad_report, tmp_p
     assert main_v2.enforce_cx_faithfulness(bad_report, cx_context, with_mode(config, "off"), SCENARIO, str(tmp_path)) == []
 
 
-def test_committed_config_uses_fail_mode(config):
+def test_committed_config_uses_fail_mode(config):  # applies to all three scenarios
     assert config["faithfulness"]["mode"] == "fail"

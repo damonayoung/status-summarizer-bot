@@ -27,7 +27,7 @@ from context import build_ebitda_context
 # repository; they are imported lazily where used so the other scenarios still run.
 from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
 from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
-from faithfulness import UnfaithfulReportError, check_cx_report, check_weekly_report, find_config_value
+from faithfulness import UnfaithfulReportError, check_cx_report, check_cyber_report, check_weekly_report, find_config_value
 
 
 
@@ -4153,6 +4153,43 @@ def enforce_weekly_faithfulness(summary: str, combined_data: str, config: Dict[s
                                 "ticket ID, date, amount, percentage and name")
 
 
+def _scenario_source_text(config: Dict[str, Any], scenario: str) -> str:
+    """The raw text of every enabled input file of a scenario, for the faithfulness check."""
+    texts = []
+    sources = config.get("scenarios", {}).get(scenario, {}).get("data_sources", {})
+    for source in sources.values():
+        if not isinstance(source, dict) or not source.get("enabled", True) or not source.get("path"):
+            continue
+        try:
+            with open(source["path"], encoding="utf-8-sig") as handle:
+                texts.append(handle.read())
+        except OSError:
+            continue
+    return "\n".join(texts)
+
+
+def enforce_cyber_faithfulness(summary: str, cyber_context: Dict[str, Any], config: Dict[str, Any],
+                               scenario: str, output_dir: str = "output") -> List[str]:
+    """
+    Check a cyber PMO report against its inputs before it is written.
+
+    Every record ID, dollar amount and percentage, and every date up to the
+    report date, must appear in the data the model was given or follow from it
+    (see src/faithfulness.py). `faithfulness.mode` in config.yaml sets what
+    happens otherwise: fail (default), warn, or off.
+
+    Returns the list of problems (empty when the report passes or the check is off).
+    """
+    if _faithfulness_mode(config) == "off":
+        return []
+
+    from cyber_prompt_builder import build_data_driven_cyber_prompt
+    prompt = build_data_driven_cyber_prompt(cyber_context, config, scenario)
+    problems = check_cyber_report(summary, prompt, _scenario_source_text(config, scenario))
+    return _act_on_faithfulness(problems, summary, config, scenario, output_dir,
+                                "record ID, date, amount and percentage")
+
+
 def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = None) -> str:
     """Write summary to Markdown file."""
     # Get output config from scenario or default
@@ -5567,6 +5604,11 @@ def main(scenario: str = None):
         #   RULE 10: Word limits per section (2,000 words total)
         # Generates 9 sections including new "Decisions Required"
         summary = summarize_cyber_program_with_ai(cyber_context, config, scenario)
+
+        # Refuse to publish a report whose figures do not trace to its inputs
+        cyber_formats = config.get("scenarios", {}).get(scenario, {}).get("output", {}).get("formats", {})
+        enforce_cyber_faithfulness(summary, cyber_context, config, scenario,
+                                   cyber_formats.get("markdown", {}).get("path", "output"))
 
         # Write outputs
         print("\n📝 Writing outputs...")
