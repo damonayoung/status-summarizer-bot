@@ -4120,6 +4120,7 @@ def markdown_to_html_sections(markdown_text: str) -> str:
 
     in_table = False
     in_list = False
+    list_tag = 'ul'
     in_card = False
     current_card_content = []
     current_section = None
@@ -4136,7 +4137,7 @@ def markdown_to_html_sections(markdown_text: str) -> str:
 
     def close_card():
         nonlocal in_card, current_card_content, html_parts
-        if in_card and current_card_content:
+        if in_card:
             html_parts.append("</div>")  # Close card
             in_card = False
             current_card_content = []
@@ -4173,11 +4174,20 @@ def markdown_to_html_sections(markdown_text: str) -> str:
     while i < len(lines):
         line = lines[i]
 
-        # Detect section headers (### 1. AT-A-GLANCE DASHBOARD)
-        if line.startswith('###'):
+        # A list ends at the first non-blank line that is not a list item. Close it
+        # here, before the line is classified, so that line is still rendered.
+        if in_list and line.strip() and not (
+            line.strip().startswith('- ') or re.match(r'^\d+\.', line.strip())
+        ):
+            html_parts.append('</ul>' if list_tag == 'ul' else '</ol>')
+            in_list = False
+
+        # Detect section headers (## 1. AT-A-GLANCE DASHBOARD or ### 1. ...);
+        # models differ on which heading level they use.
+        if re.match(r'^#{2,3}\s', line):
             close_card()
 
-            title = inline(line.replace('###', '').strip().strip('*').strip())
+            title = inline(line.lstrip('#').strip().strip('*').strip())
             section_lower = title.lower()
 
             # Determine section structure
@@ -4210,7 +4220,7 @@ def markdown_to_html_sections(markdown_text: str) -> str:
                 in_card = True
 
             elif 'stakeholder' in section_lower:
-                html_parts.append('</div>')  # Close previous section if any
+                html_parts.append('</section>')  # Close the Tier 2 section
                 html_parts.append('<section class="section">')
                 html_parts.append('<h2>Tier 3 — What\'s next?</h2>')
                 html_parts.append('<div class="twocol">')
@@ -4264,15 +4274,14 @@ def markdown_to_html_sections(markdown_text: str) -> str:
         # Horizontal rules (---) separate sections in the markdown; the cards
         # already do that on the page, so drop them instead of printing them.
         elif re.fullmatch(r'\s*(-{3,}|\*{3,}|_{3,})\s*', line):
-            if in_list:
-                html_parts.append('</ul>' if '<ul' in ''.join(html_parts[-10:]) else '</ol>')
-                in_list = False
+            pass
 
         # Detect lists
         elif line.strip().startswith('- '):
             if not in_list:
                 html_parts.append('<ul class="clean">')
                 in_list = True
+                list_tag = 'ul'
             item = line.strip()[2:]
             html_parts.append(f'<li>{inline(item)}</li>')
 
@@ -4280,19 +4289,12 @@ def markdown_to_html_sections(markdown_text: str) -> str:
             if not in_list:
                 html_parts.append('<ol class="clean">')
                 in_list = True
+                list_tag = 'ol'
             item = re.sub(r'^\d+\.\s*', '', line.strip())
             html_parts.append(f'<li>{inline(item)}</li>')
 
-        # Close list when encountering non-list content
-        elif in_list and line.strip() and not line.strip().startswith(('-', '1.', '2.', '3.')):
-            html_parts.append('</ul>' if '<ul' in ''.join(html_parts[-10:]) else '</ol>')
-            in_list = False
-
         # Detect subsections (Top 3 Priorities, Decisions Needed)
         elif line.strip().startswith('**') and line.strip().endswith('**'):
-            if in_list:
-                html_parts.append('</ul>' if '<ul' in ''.join(html_parts[-10:]) else '</ol>')
-                in_list = False
             subtitle = line.strip('*').strip()
             html_parts.append(f'<div class="sub">{inline(subtitle)}</div>')
 
@@ -4309,15 +4311,14 @@ def markdown_to_html_sections(markdown_text: str) -> str:
 
     # Close any open elements
     if in_list:
-        html_parts.append('</ul>')
+        html_parts.append('</ul>' if list_tag == 'ul' else '</ol>')
     if in_table:
         html_parts.append('</tbody></table>')
     if in_card:
         html_parts.append('</div>')  # Close card
 
-    # Close any open grids/sections
-    html_parts.append('</div>')  # Close last grid/twocol if any
-    html_parts.append('</section>')  # Close section
+    # Close the last section
+    html_parts.append('</section>')
 
     return '\n'.join(html_parts)
 
