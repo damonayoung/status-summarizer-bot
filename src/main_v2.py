@@ -4125,6 +4125,15 @@ def markdown_to_html_sections(markdown_text: str) -> str:
     current_section = None
     i = 0
 
+    def inline(text):
+        """Escape HTML, then render inline markdown (bold, italic, code)."""
+        import html as _html
+        text = _html.escape(text, quote=False)
+        text = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', text)
+        text = re.sub(r'(?<![\*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?![\*\w])', r'<em>\1</em>', text)
+        text = re.sub(r'`(.+?)`', r'<code>\1</code>', text)
+        return text
+
     def close_card():
         nonlocal in_card, current_card_content, html_parts
         if in_card and current_card_content:
@@ -4145,7 +4154,7 @@ def markdown_to_html_sections(markdown_text: str) -> str:
 
     def process_table_row(row, is_header=False):
         """Convert markdown table row to HTML with badges"""
-        cells = [cell.strip() for cell in row.split('|')[1:-1]]  # Remove empty first/last
+        cells = [inline(cell.strip()) for cell in row.split('|')[1:-1]]  # Remove empty first/last
 
         if is_header:
             html_cells = ''.join(f'<th>{cell}</th>' for cell in cells)
@@ -4168,7 +4177,7 @@ def markdown_to_html_sections(markdown_text: str) -> str:
         if line.startswith('###'):
             close_card()
 
-            title = line.replace('###', '').strip()
+            title = inline(line.replace('###', '').strip().strip('*').strip())
             section_lower = title.lower()
 
             # Determine section structure
@@ -4252,20 +4261,27 @@ def markdown_to_html_sections(markdown_text: str) -> str:
             html_parts.append('</table>')
             in_table = False
 
+        # Horizontal rules (---) separate sections in the markdown; the cards
+        # already do that on the page, so drop them instead of printing them.
+        elif re.fullmatch(r'\s*(-{3,}|\*{3,}|_{3,})\s*', line):
+            if in_list:
+                html_parts.append('</ul>' if '<ul' in ''.join(html_parts[-10:]) else '</ol>')
+                in_list = False
+
         # Detect lists
         elif line.strip().startswith('- '):
             if not in_list:
                 html_parts.append('<ul class="clean">')
                 in_list = True
             item = line.strip()[2:]
-            html_parts.append(f'<li>{item}</li>')
+            html_parts.append(f'<li>{inline(item)}</li>')
 
         elif re.match(r'^\d+\.', line.strip()):
             if not in_list:
                 html_parts.append('<ol class="clean">')
                 in_list = True
             item = re.sub(r'^\d+\.\s*', '', line.strip())
-            html_parts.append(f'<li>{item}</li>')
+            html_parts.append(f'<li>{inline(item)}</li>')
 
         # Close list when encountering non-list content
         elif in_list and line.strip() and not line.strip().startswith(('-', '1.', '2.', '3.')):
@@ -4278,16 +4294,16 @@ def markdown_to_html_sections(markdown_text: str) -> str:
                 html_parts.append('</ul>' if '<ul' in ''.join(html_parts[-10:]) else '</ol>')
                 in_list = False
             subtitle = line.strip('*').strip()
-            html_parts.append(f'<div class="sub">{subtitle}</div>')
+            html_parts.append(f'<div class="sub">{inline(subtitle)}</div>')
 
         # Handle blockquotes (summary line after dashboard)
         elif line.strip().startswith('>'):
             text = line.strip()[1:].strip()
-            html_parts.append(f'<p><em>{text}</em></p>')
+            html_parts.append(f'<p><em>{inline(text)}</em></p>')
 
         # Regular paragraphs
         elif line.strip() and not line.startswith('#'):
-            html_parts.append(f'<p>{line.strip()}</p>')
+            html_parts.append(f'<p>{inline(line.strip())}</p>')
 
         i += 1
 
