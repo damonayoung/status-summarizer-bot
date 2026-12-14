@@ -757,6 +757,7 @@ def build_risk_context(config: Dict[str, Any], scenario: str) -> Dict[str, Any]:
             "id": risk_id,
             "title": risk_row.get("Title", ""),
             "severity": risk_row.get("Severity", ""),
+            "impact": risk_row.get("ImpactLevel", ""),
             "likelihood": risk_row.get("LikelihoodLevel", ""),  # Use new column name
             "strategy": risk_row.get("Strategy", ""),
             "plan": risk_row.get("Plan", ""),
@@ -3646,6 +3647,8 @@ Use emoji indicators: 🔴 Critical/High, 🟡 Medium/Warning, 🟢 Low/Healthy
 ---
 
 ## SECTION 2: # CX Risk Heat Map
+
+**Placement rule**: Place each risk by its own `impact` and `likelihood` fields from the risks list. These come from the risk register. Do not derive impact from `severity`; the two can differ for the same risk.
 
 - Start with a 1–2 sentence summary of the overall risk distribution.
 - Then output a single HTML table with this exact structure and class:
