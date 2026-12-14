@@ -101,6 +101,19 @@ def load_config(config_path: str = "config.yaml") -> Dict[str, Any]:
         return yaml.safe_load(f)
 
 
+def _shares_adding_to_100(values: Dict[str, float]) -> Dict[str, int]:
+    """Whole-number percentage shares of a total that add to exactly 100 (largest remainder)."""
+    total = sum(values.values())
+    if not total:
+        return {key: 0 for key in values}
+    exact = {key: value / total * 100 for key, value in values.items()}
+    shares = {key: int(share) for key, share in exact.items()}
+    short = 100 - sum(shares.values())
+    for key in sorted(exact, key=lambda k: exact[k] - shares[k], reverse=True)[:short]:
+        shares[key] += 1
+    return shares
+
+
 def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, Any]:
     """
     Build a structured dashboard context for the HTML template, driven by Day 2 CSVs.
@@ -250,6 +263,10 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
         "crit_low": "$0M", "crit_med": "$0M", "crit_high": "$0M", "crit_crit": "$0M",
     }
 
+    # Exact cell totals; the display strings above are formatted from these once,
+    # so a cell holding several risks is not built from already-rounded figures.
+    heat_values: Dict[str, float] = {key: 0.0 for key in heatmap}
+
     impact_col = "ImpactLevel"
     like_col = "LikelihoodLevel"
 
@@ -290,14 +307,11 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
 
             key = f"{impact_key}_{like_key}"   # "high_high", "med_low", etc.
             if key in heatmap:
-                current_str = heatmap[key]
-                try:
-                    current_val = float(
-                        current_str.replace("$", "").replace("M", "") or 0.0
-                    )
-                except Exception:
-                    current_val = 0.0
-                heatmap[key] = f"${current_val + exposure_val:.1f}M"
+                heat_values[key] += exposure_val
+
+        for key, value in heat_values.items():
+            if value:
+                heatmap[key] = f"${value:.1f}M"
 
     # --- 5) Top 3 Risks from merged_df ---
 
@@ -330,79 +344,52 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
                 "plan_summary": r.get("Plan", "Stabilize CX flows and implement controls."),
             })
 
-    # Compute heatmap exposure shares for the sidebar
+    # Exposure shares by impact row, for the sidebar. Computed from the exact
+    # cell totals and rounded with the largest-remainder method, so the three
+    # shares always add to 100%.
     high_crit_share = "~0%"
     med_share = "~0%"
     low_share = "~0%"
 
-    if total_exposure_millions:
-        def _sum_keys(keys):
-            total = 0.0
-            for k in keys:
-                val = heatmap.get(k, "$0M")
-                try:
-                    total += float(val.replace("$", "").replace("M", "")) if val else 0.0
-                except Exception:
-                    continue
-            return total
+    row_totals = {
+        "high_crit": sum(v for k, v in heat_values.items() if k.startswith(("high_", "crit_"))),
+        "med": sum(v for k, v in heat_values.items() if k.startswith("med_")),
+        "low": sum(v for k, v in heat_values.items() if k.startswith("low_")),
+    }
+    mapped = sum(row_totals.values())
+    if mapped:
+        shares = _shares_adding_to_100(row_totals)
+        high_crit_share = f"{shares['high_crit']}%"
+        med_share = f"{shares['med']}%"
+        low_share = f"{shares['low']}%"
 
-        # High & Critical impact buckets (all High and Critical rows)
-        high_crit_total = _sum_keys([
-            "high_low", "high_med", "high_high", "high_crit",
-            "crit_low", "crit_med", "crit_high", "crit_crit"
-        ])
-        # Medium impact buckets (entire Medium row)
-        med_total = _sum_keys(["med_low", "med_med", "med_high", "med_crit"])
-        # Low impact buckets (entire Low row)
-        low_total = _sum_keys(["low_low", "low_med", "low_high", "low_crit"])
-
-        high_crit_share = f"{(high_crit_total / total_exposure_millions * 100):.0f}%"
-        med_share = f"{(med_total / total_exposure_millions * 100):.0f}%"
-        low_share = f"{(low_total / total_exposure_millions * 100):.0f}%"
-
-    # --- 4) Stakeholder quadrants ---
-
-    stakeholders_champions: List[Dict[str, Any]] = []
-    stakeholders_blockers: List[Dict[str, Any]] = []
-    stakeholders_advocates: List[Dict[str, Any]] = []
-    stakeholders_observers: List[Dict[str, Any]] = []
+    # --- 4) Stakeholders ---
+    # Grouped by the influence level the stakeholder file records. The file has
+    # no support rating, so none is inferred; a Support column, if one is ever
+    # added, is shown as stated.
+    stakeholder_groups: List[Dict[str, Any]] = []
+    stakeholders_high_influence_low_support: List[Dict[str, Any]] = []
+    has_support = False
 
     if not stakeholders_df.empty:
-        # Expect columns: Name, Role, Influence (High/Medium/Low), Type or support column
-        for (_, row) in stakeholders_df.iterrows():
+        support_col = next((c for c in stakeholders_df.columns if c.lower() == "support"), None)
+        has_support = support_col is not None
+        by_level: Dict[str, List[Dict[str, Any]]] = {}
+        for _, row in stakeholders_df.iterrows():
+            influence = str(row.get("Influence", "") or "Not recorded").strip() or "Not recorded"
             item = {
-                "name": row.get("Name", row.get("name", "Unknown")),
-                "role": row.get("Role", row.get("role", "")),
+                "name": row.get("Name", "Unknown"),
+                "role": row.get("Role", ""),
+                "type": str(row.get("Type", "") or "").strip(),
+                "org": str(row.get("Org", "") or "").strip(),
+                "support": str(row.get(support_col, "") or "").strip() if has_support else "",
             }
-            influence = str(row.get("Influence", row.get("influence", ""))).lower()
-
-            # Check if there's a support column, otherwise use Type field for classification
-            if "support" in row or "Support" in row:
-                support = str(row.get("Support", row.get("support", ""))).lower()
-            else:
-                # Use Type and Role to infer support level
-                stype = str(row.get("Type", row.get("type", ""))).lower()
-                role_str = str(row.get("Role", row.get("role", ""))).lower()
-                name_str = str(row.get("Name", row.get("name", ""))).lower()
-
-                # Classify as blocker if Risk/Compliance related
-                if "risk" in role_str or "compliance" in role_str or "renée park" in name_str:
-                    support = "low"
-                elif stype in ["sponsor", "driver"]:
-                    support = "high"
-                elif stype in ["deliver", "adopt"]:
-                    support = "high"
-                else:
-                    support = "medium"
-
-            if influence == "high" and support == "high":
-                stakeholders_champions.append(item)
-            elif influence == "high" and support == "low":
-                stakeholders_blockers.append(item)
-            elif support == "high":  # Low/Medium influence + high support
-                stakeholders_advocates.append(item)
-            else:
-                stakeholders_observers.append(item)
+            by_level.setdefault(influence, []).append(item)
+            if has_support and influence.lower() == "high" and item["support"].lower() == "low":
+                stakeholders_high_influence_low_support.append(item)
+        order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        for level in sorted(by_level, key=lambda name: order.get(name.lower(), 9)):
+            stakeholder_groups.append({"influence": level, "people": by_level[level]})
 
     # --- 5) 7-day timeline ---
     # Generate timeline phases from risk register data
@@ -552,10 +539,9 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
         "med_share": med_share,
         "low_share": low_share,
         "top_risks": top_risks,
-        "stakeholders_champions": stakeholders_champions,
-        "stakeholders_blockers": stakeholders_blockers,
-        "stakeholders_advocates": stakeholders_advocates,
-        "stakeholders_observers": stakeholders_observers,
+        "stakeholder_groups": stakeholder_groups,
+        "stakeholders_support_recorded": has_support,
+        "stakeholders_high_influence_low_support": stakeholders_high_influence_low_support,
         "timeline_phases": timeline_phases,
     })
 
@@ -4608,11 +4594,13 @@ def _cx_computed_vars(dash: Dict[str, Any], risk_context: Optional[Dict[str, Any
             f"${total:.1f}M of mapped exposure; the largest single risk is {top[0].get('id')} "
             f"{top[0].get('title')} at ${_num(top[0].get('exposure_millions'), 0.0):.1f}M."
         )
-    blockers = dash.get("stakeholders_blockers", []) or []
-    out["exec_now"] = (
-        f"Sentiment {dash.get('sentiment_delta_text', '')}; escalations {dash.get('escalations_delta_text', '')}; "
-        f"{len(blockers)} high-influence stakeholder{'s' if len(blockers) != 1 else ''} resistant."
+    exec_now = (
+        f"Sentiment {dash.get('sentiment_delta_text', '')}; escalations {dash.get('escalations_delta_text', '')}"
     )
+    if dash.get("stakeholders_support_recorded"):
+        resistant = dash.get("stakeholders_high_influence_low_support", []) or []
+        exec_now += f"; {len(resistant)} high-influence stakeholder{'s' if len(resistant) != 1 else ''} with low support"
+    out["exec_now"] = exec_now + "."
     phases = dash.get("timeline_phases", []) or []
     if phases and phases[0].get("actions"):
         out["exec_next_7"] = "; ".join(phases[0]["actions"])
