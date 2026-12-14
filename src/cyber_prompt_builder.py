@@ -266,11 +266,14 @@ Use real metrics from context data:
 - **Incident Velocity**: X incidents (±Y% vs prior period if trend data exists, else just current count)
 - **MTTD/MTTR**: X.X days (cite from security_debt or computed_kpis)
 - **Critical Vulns Overdue**: X CVEs beyond SLA (cite from sla_breaches)
-- **Compliance**: X% (calculate from compliance_status)
-- **Failing Controls**: X high-risk gaps (cite from control_gaps)
+- **Compliance (estate-wide)**: X% (cite compliance_summary.estate_wide.compliance_score_pct, from the weekly metrics)
+- **Tracked requirements Healthy**: N of M (cite compliance_summary.watch_list.requirements)
+- **Failing key controls**: N of M on the watch list (cite control_gaps_by_domain)
+
+**SCOPE RULE**: The weekly metrics describe the whole control estate. The controls and requirements detail files are a watch list of key items under review. Never present a watch-list count as an estate-wide percentage, never call the watch-list share "compliance", and say which scope a figure belongs to whenever both appear.
 
 **Example**:
-- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance**: N% | **Control Gaps**: N
+- **Total Risk Exposure (sum of per-risk estimates)**: $X.XM | **Incidents**: N (±N vs prior period) | **MTTR**: N.Nd (vs target) | **Critical CVEs Overdue**: N | **Compliance (estate-wide)**: N% | **Tracked requirements Healthy**: N of M | **Failing key controls**: N of M
 
 When both figures appear in the Executive Summary, distinguish the raw exposure sum (per-risk estimates added up) from the modeled EBITDA impact (total_ebitda_impact_millions from the waterfall); they are different quantities and must not be presented as the same number.
 
@@ -479,6 +482,10 @@ Each with: Decision → Owner → When → What risk/domain
 
 **VISUAL REFERENCE REQUIREMENT**: Start with "The domain maturity chart shows..." or "As the CISSP maturity visual demonstrates..." to directly interpret the accompanying bar chart.
 
+**WHEN SCORES ARE MISSING**: If `maturity_scores_available` is false, no domain maturity chart was generated. Do not refer to one. Open with the audit status counts in `status_counts` (healthy, at risk, failing) and say that the controls file carries no maturity scores.
+
+**GENERAL RULE FOR MISSING DATA**: A value of null or "not available" means the source file does not carry that field. Say it is not available. Never report it as 0, and never describe a populated field as blank.
+
 **Required Format**:
 
 **[Opening line with chart reference]**: Interpret the visual (e.g., "The domain maturity chart shows <domain> (N%) and <domain> (N%) as the two weakest CISSP domains, both scoring below the N% developing threshold")
@@ -631,7 +638,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
     # Build summary
     summary = {
         "scenario_title": context.get("scenario_title", "Cyber PMO"),
-        "report_date": datetime.now().strftime("%Y-%m-%d"),
+        # The date the data describes, not the day the report is generated
+        "report_date": context.get("as_of_date") or datetime.now().strftime("%Y-%m-%d"),
 
         # Risk register summary with actual RiskIDs and amounts
         "risk_register_summary": {
@@ -676,15 +684,18 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             },
             "avg_mttr_hours": computed_kpis.get("incident_kpis", {}).get("mttr_hours", 0),
             "mttr_by_severity": computed_kpis.get("incident_kpis", {}).get("mttr_by_severity", {}),
-            "open_incidents": computed_kpis.get("incident_kpis", {}).get("open_incidents", 0),
+            "open_incidents": len([i for i in context.get("incidents", [])
+                                   if str(i.get("status", "")).strip().lower() not in ("resolved", "closed")]),
             "data_exfiltration_incidents": len([i for i in context.get("incidents", [])
                                                 if i.get("data_exfiltrated") not in ["No", ""]]),
             "recent_critical_incidents": [
                 {
-                    "incident_id": i.get("id"),
+                    "incident_id": i.get("incident_id"),
                     "type": i.get("type"),
                     "severity": i.get("severity"),
-                    "system": i.get("system"),
+                    "status": i.get("status"),
+                    "system": i.get("affected_system") or i.get("system"),
+                    "time_to_detect_hours": i.get("time_to_detect_hours"),
                     "mttr_hours": i.get("mttr_hours"),
                     "data_exfiltrated": i.get("data_exfiltrated")
                 }
@@ -703,10 +714,10 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "sla_breaches_count": security_debt.get("sla_breaches", 0),
             "avg_days_open": computed_kpis.get("vulnerability_kpis", {}).get("avg_days_open", 0),
             "avg_cvss": computed_kpis.get("vulnerability_kpis", {}).get("avg_cvss", 0),
-            "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("with_active_exploits", 0),
+            "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("active_exploit_count", "not available"),
             "sla_breached_vulns": [
                 {
-                    "finding_id": v.get("id"),
+                    "finding_id": v.get("finding_id"),
                     "cve": v.get("cve"),
                     "asset": v.get("asset"),
                     "severity": v.get("severity"),
@@ -714,28 +725,34 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "days_open": v.get("days_open"),
                     "exploit_in_wild": v.get("exploit_in_wild")
                 }
-                for v in context.get("vulnerabilities", [])
+                # Oldest first, so the list the model sees starts with the longest-open findings
+                for v in sorted(context.get("vulnerabilities", []),
+                                key=lambda x: x.get("days_open") or 0, reverse=True)
                 if v.get("is_sla_breach")
-            ][:5]
+            ][:10]
         },
 
         # Control gaps by CISSP domain
         "control_gaps_by_domain": {
             "total_controls": len(context.get("controls", [])),
             "total_gaps": len(context.get("control_gaps", [])),
-            "maturity_distribution": computed_kpis.get("control_compliance_kpis", {}).get("maturity_distribution", {
-                "healthy": 0,
-                "at_risk": 0,
-                "failing": 0
-            }),
-            "avg_maturity_pct": computed_kpis.get("control_compliance_kpis", {}).get("avg_maturity", 0),
+            # Counts by audit status. Maturity scores are passed only when the file has them.
+            "status_counts": {
+                "healthy": computed_kpis.get("control_compliance_kpis", {}).get("healthy_count"),
+                "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("at_risk_count"),
+                "failing": computed_kpis.get("control_compliance_kpis", {}).get("failing_count")
+            },
+            "maturity_scores_available": "avg_maturity_pct" in computed_kpis.get("control_compliance_kpis", {}),
+            "avg_maturity_pct": computed_kpis.get("control_compliance_kpis", {}).get("avg_maturity_pct", "not available"),
             "top_gap_domains": computed_kpis.get("control_compliance_kpis", {}).get("top_gap_domains", {}),
             "critical_control_gaps": [
                 {
-                    "control_id": c.get("id"),
+                    "control_id": c.get("control_id"),
                     "cissp_domain": c.get("cissp_domain"),
-                    "control_name": c.get("name"),
-                    "maturity_score": c.get("maturity_score"),
+                    "control_name": c.get("control_name"),
+                    "status": c.get("status"),
+                    "owner": c.get("owner"),
+                    "maturity_score": c.get("maturity_score") if c.get("maturity_score") is not None else "not available",
                     "gap_impact": c.get("gap_impact"),
                     "remediation_plan": c.get("remediation_plan")
                 }
@@ -745,7 +762,29 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
 
         # Compliance score
         "compliance_summary": {
-            "overall_compliance_pct": computed_kpis.get("control_compliance_kpis", {}).get("overall_compliance_pct", 0),
+            # Two scopes, kept apart: the weekly metrics cover the whole control estate;
+            # the detail files are a watch list of key controls and requirements.
+            "estate_wide": {
+                "scope": "whole control estate, from the latest week of the weekly metrics file",
+                "week_start": (context.get("security_metrics") or [{}])[-1].get("week_start"),
+                "compliance_score_pct": (context.get("security_metrics") or [{}])[-1].get("compliance_score_pct", "not available"),
+                "controls_effective_pct": (context.get("security_metrics") or [{}])[-1].get("controls_effective_pct", "not available")
+            },
+            "watch_list": {
+                "scope": "the tracked requirements and key controls in the detail files, not the whole estate",
+                "requirements": {
+                    "total": computed_kpis.get("control_compliance_kpis", {}).get("requirements_total"),
+                    "healthy": computed_kpis.get("control_compliance_kpis", {}).get("requirements_healthy"),
+                    "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("requirements_at_risk"),
+                    "failing": computed_kpis.get("control_compliance_kpis", {}).get("requirements_failing")
+                },
+                "key_controls": {
+                    "total": len(context.get("controls", [])),
+                    "healthy": computed_kpis.get("control_compliance_kpis", {}).get("healthy_count"),
+                    "at_risk": computed_kpis.get("control_compliance_kpis", {}).get("at_risk_count"),
+                    "failing": computed_kpis.get("control_compliance_kpis", {}).get("failing_count")
+                }
+            },
             "by_framework": computed_kpis.get("control_compliance_kpis", {}).get("by_framework", {}),
             "frameworks_at_risk": [
                 fw for fw, data in computed_kpis.get("control_compliance_kpis", {}).get("by_framework", {}).items()
@@ -864,7 +903,9 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "security_debt_count": m.get("security_debt_count"),
                     "critical_vulns": m.get("critical_vulns_open"),
                     "sla_breaches": m.get("sla_breach_count"),
-                    "mean_time_to_patch_days": m.get("mean_time_to_patch_days")
+                    "mean_time_to_patch_days": m.get("mean_time_to_patch_days"),
+                    "controls_effective_pct_estate_wide": m.get("controls_effective_pct"),
+                    "compliance_score_pct_estate_wide": m.get("compliance_score_pct")
                 }
                 for m in context.get("security_metrics", [])
             ]

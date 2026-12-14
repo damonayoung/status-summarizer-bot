@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,13 +33,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Runs only when the API key secret exists. With no secret the placeholder
+      # page below is published instead. With a secret, a failed run fails the job.
       - name: Generate fresh executive report
+        if: env.HAS_API_KEY == 'true'
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: gpt-4o
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           python src/main_v2.py
-        continue-on-error: true
 
       - name: Prepare site for deployment
         run: |
@@ -70,10 +73,10 @@ jobs:
               f.write('<div class="status"><strong>⚠️ No reports generated yet</strong></div>')
               f.write('<p>The Status Summarizer Bot is configured but no reports have been generated.</p>')
               f.write('<h2>To generate reports:</h2><ol class="steps">')
-              f.write('<li>Add your <code>OPENAI_API_KEY</code> to GitHub repository secrets</li>')
+              f.write('<li>Add your <code>ANTHROPIC_API_KEY</code> to GitHub repository secrets</li>')
               f.write('<li>Push to main branch or trigger the workflow manually</li>')
               f.write('<li>The bot will generate a fresh executive report automatically</li>')
-              f.write('</ol><p><small>Powered by OpenAI GPT-4 | Status Summarizer Bot v2.0</small></p>')
+              f.write('</ol><p><small>Status Summarizer Bot v2.0</small></p>')
               f.write('</div></body></html>')
           PYSCRIPT
           fi

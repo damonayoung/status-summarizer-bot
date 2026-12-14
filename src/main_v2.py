@@ -12,7 +12,7 @@ import pandas as pd
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
-from openai import OpenAI
+from anthropic import Anthropic
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
@@ -26,6 +26,7 @@ from context import build_ebitda_context
 # cyber_charts and cyber_prompt_builder (sentient_cyber_pmo scenario) are not in the
 # repository; they are imported lazily where used so the other scenarios still run.
 from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
+from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
 
 
 
@@ -33,13 +34,64 @@ from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-gr
 load_dotenv()
 
 # Configuration
-MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
-API_KEY = os.getenv("OPENAI_API_KEY")
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 if not API_KEY:
-    raise EnvironmentError("❌ Missing OPENAI_API_KEY — set it in your .env file.")
+    raise EnvironmentError("❌ Missing ANTHROPIC_API_KEY — set it in your .env file.")
 
-client = OpenAI(api_key=API_KEY)
+client = Anthropic(api_key=API_KEY)
+
+
+class TruncatedReplyError(RuntimeError):
+    """The model's reply stopped at the max_tokens cap, so the report would be incomplete."""
+
+
+def call_model(prompt: str, system: Optional[str] = None, model: Optional[str] = None,
+               max_tokens: int = 32000, effort: Optional[str] = None) -> str:
+    """
+    Single entry point for every model call in this file (Anthropic Messages API).
+
+    The reply is streamed, which long replies need. The max_tokens cap covers
+    everything the model generates, so it is set well above the length of the
+    report itself. A reply that stops at the cap raises TruncatedReplyError
+    instead of being written out as if it were complete.
+
+    Args:
+        prompt: The user prompt
+        system: Optional system prompt
+        model: Model ID; defaults to MODEL
+        max_tokens: Cap on generated tokens
+        effort: Optional effort level (low, medium, high, ...); the model's
+            default applies when omitted
+
+    Returns:
+        The model's text reply
+    """
+    kwargs: Dict[str, Any] = {
+        "model": model or MODEL,
+        "max_tokens": max_tokens,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    if system:
+        kwargs["system"] = system
+    if effort:
+        kwargs["output_config"] = {"effort": effort}
+
+    with client.messages.stream(**kwargs) as stream:
+        response = stream.get_final_message()
+
+    usage = response.usage
+    print(f"   Tokens: {usage.input_tokens:,} in, {usage.output_tokens:,} out (cap {max_tokens:,})")
+
+    if response.stop_reason == "max_tokens":
+        raise TruncatedReplyError(
+            f"The reply hit the max_tokens cap ({max_tokens:,}) and is cut off. "
+            "Raise ai.max_tokens in config.yaml, or set a lower ai.effort, and run again."
+        )
+
+    # A reply can hold non-text blocks (such as thinking); keep only the text.
+    return "".join(block.text for block in response.content if block.type == "text").strip()
 
 
 def load_config(config_path: str = "config.yaml") -> Dict[str, Any]:
@@ -705,6 +757,7 @@ def build_risk_context(config: Dict[str, Any], scenario: str) -> Dict[str, Any]:
             "id": risk_id,
             "title": risk_row.get("Title", ""),
             "severity": risk_row.get("Severity", ""),
+            "impact": risk_row.get("ImpactLevel", ""),
             "likelihood": risk_row.get("LikelihoodLevel", ""),  # Use new column name
             "strategy": risk_row.get("Strategy", ""),
             "plan": risk_row.get("Plan", ""),
@@ -1787,6 +1840,9 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
             # Controls below 60% maturity considered gaps
             control_gaps = len(controls_df[controls_df["MaturityScore"] < 60])
             control_gap_cost = control_gaps * 0.20  # $200K per control gap
+        elif not controls_df.empty and "GapFlag" in controls_df.columns:
+            control_gaps = int((controls_df["GapFlag"].astype(str).str.lower() == "yes").sum())
+            control_gap_cost = control_gaps * 0.20  # $200K per control gap
 
     # B. Vulnerability remediation
     vuln_remediation_cost = 0.0
@@ -1807,8 +1863,12 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         tasks_df = cyber_data["security_program_tasks"]
 
         if not tasks_df.empty and "Status" in tasks_df.columns:
-            # Overdue tasks (status != Completed)
-            overdue_tasks = len(tasks_df[tasks_df["Status"] != "Completed"])
+            if "DaysOverdue" in tasks_df.columns:
+                # Tasks past their due date as of the data's as-of date
+                overdue_tasks = int((pd.to_numeric(tasks_df["DaysOverdue"], errors="coerce").fillna(0) > 0).sum())
+            else:
+                # No due-date information: every task not yet completed
+                overdue_tasks = len(tasks_df[tasks_df["Status"] != "Completed"])
             task_completion_cost = overdue_tasks * 0.15  # $150K per task
 
     remediation_investment = control_gap_cost + vuln_remediation_cost + task_completion_cost
@@ -2065,7 +2125,7 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
 
             # Open vulnerabilities
             if "Status" in vuln_df.columns:
-                open_vulns = vuln_df[vuln_df["Status"] == "Open"]
+                open_vulns = vuln_df[~vuln_df["Status"].astype(str).str.strip().str.lower().isin(CLOSED_VULN_STATUSES)]
                 kpis["vulnerability_kpis"]["open_count"] = len(open_vulns)
 
             # Vulnerabilities with active exploits
@@ -2127,11 +2187,34 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                     k: round(v, 1) for k, v in top_gap_domains.items()
                 }
 
+        elif not control_df.empty and "Status" in control_df.columns:
+            # No maturity scores in the file: count controls by audit status instead
+            control_status = control_df["Status"].astype(str).str.strip().str.lower()
+            kpis["control_compliance_kpis"]["healthy_count"] = int((control_status == "healthy").sum())
+            kpis["control_compliance_kpis"]["at_risk_count"] = int((control_status == "at risk").sum())
+            kpis["control_compliance_kpis"]["failing_count"] = int((control_status == "fail").sum())
+            kpis["control_compliance_kpis"]["total_controls"] = len(control_df)
+            kpis["control_compliance_kpis"]["gap_count"] = int((control_status == "fail").sum())
+            kpis["control_compliance_kpis"]["basis"] = "audit status per control; the file has no maturity scores"
+
     # Compliance scores from compliance_status
     if "compliance_status" in cyber_data:
         compliance_df = cyber_data["compliance_status"]
 
         if not compliance_df.empty:
+            if "Status" in compliance_df.columns and "Compliant" not in compliance_df.columns:
+                # Per-requirement file: report the share of requirements rated Healthy
+                req_status = compliance_df["Status"].astype(str).str.strip().str.lower()
+                req_total = len(req_status)
+                req_healthy = int((req_status == "healthy").sum())
+                kpis["control_compliance_kpis"]["requirements_total"] = req_total
+                kpis["control_compliance_kpis"]["requirements_healthy"] = req_healthy
+                kpis["control_compliance_kpis"]["requirements_at_risk"] = int((req_status == "at risk").sum())
+                kpis["control_compliance_kpis"]["requirements_failing"] = int((req_status == "fail").sum())
+                # This is a watch list of tracked requirements, not the whole estate, so it
+                # is not an overall compliance score. The estate-wide score is in the weekly metrics.
+                kpis["control_compliance_kpis"]["tracked_requirements_healthy_pct"] = round(req_healthy / req_total * 100, 1) if req_total else 0
+
             # Overall compliance score (% of passing controls across all frameworks)
             if "Compliant" in compliance_df.columns and "ControlCount" in compliance_df.columns:
                 total_controls = compliance_df["ControlCount"].sum()
@@ -2175,7 +2258,10 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
 
             # % tasks overdue
             if "Status" in task_df.columns:
-                overdue_tasks = task_df[task_df["Status"] == "Overdue"]
+                overdue_mask = task_df["Status"] == "Overdue"
+                if "DaysOverdue" in task_df.columns:
+                    overdue_mask = overdue_mask | (pd.to_numeric(task_df["DaysOverdue"], errors="coerce").fillna(0) > 0)
+                overdue_tasks = task_df[overdue_mask]
                 overdue_count = len(overdue_tasks)
                 overdue_pct = (overdue_count / total_tasks * 100) if total_tasks > 0 else 0
                 kpis["program_governance_kpis"]["overdue_count"] = overdue_count
@@ -2279,7 +2365,7 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
     kpis = []
 
     # KPI 1: Critical Vulnerabilities Open
-    critical_vulns_open = len([v for v in context["vulnerabilities"] if v["severity"] == "Critical" and v["status"] == "Open"])
+    critical_vulns_open = len([v for v in context["vulnerabilities"] if v["severity"] == "Critical" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES])
     critical_sla_breach = len([v for v in sla_breaches if v["severity"] == "Critical"])
     kpis.append({
         "label": "Critical Vulns Open",
@@ -2332,7 +2418,7 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
         })
 
     # KPI 4: High-Severity Incidents Open
-    high_severity_incidents_open = len([i for i in context["incidents"] if i["severity"] in ["Critical", "High"] and i["status"] == "Open"])
+    high_severity_incidents_open = len([i for i in context["incidents"] if i["severity"] in ["Critical", "High"] and str(i["status"]).strip().lower() not in RESOLVED_INCIDENT_STATUSES])
     kpis.append({
         "label": "High-Severity Incidents",
         "value": str(high_severity_incidents_open),
@@ -2341,8 +2427,8 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
     })
 
     # KPI 5: Patch Aging (> 30 days)
-    vulns_over_30_days = len([v for v in context["vulnerabilities"] if int(v.get("DaysOpen", 0)) > 30])
-    vulns_over_90_days = len([v for v in context["vulnerabilities"] if int(v.get("DaysOpen", 0)) > 90])
+    vulns_over_30_days = len([v for v in context["vulnerabilities"] if int(v.get("days_open", 0)) > 30])
+    vulns_over_90_days = len([v for v in context["vulnerabilities"] if int(v.get("days_open", 0)) > 90])
     kpis.append({
         "label": "Patch Aging > 30 Days",
         "value": str(vulns_over_30_days),
@@ -2353,14 +2439,16 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
     # KPI 6: Control Health Percentage
     total_controls = len(context["controls"])
     if total_controls > 0:
-        # Controls are "healthy" if maturity >= 85% and no gaps
-        healthy_controls = len([c for c in context["controls"] if float(c.get("MaturityScore", 0)) >= 85 and c.get("HasGap") == "No"])
+        # A control counts as healthy when the audit status says so
+        healthy_controls = len([c for c in context["controls"] if str(c.get("status", "")).strip().lower() == "healthy"])
         control_health_pct = (healthy_controls / total_controls) * 100
 
+        # The controls file is a watch list of key controls, not the whole control
+        # estate, so the tile shows the count and not a percentage of the estate.
         kpis.append({
-            "label": "Control Health",
-            "value": f"{control_health_pct:.0f}%",
-            "subtext": f"{healthy_controls}/{total_controls} controls healthy",
+            "label": "Key Controls Healthy",
+            "value": f"{healthy_controls} of {total_controls}",
+            "subtext": "watch-list controls rated Healthy by audit",
             "severity": "ok" if control_health_pct >= 70 else "warning"
         })
     else:
@@ -2406,10 +2494,16 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     scenario_title = scenario_config.get("title", scenario)
     analytics_config = scenario_config.get("analytics", {})
 
+    # The date the source data describes. Overdue arithmetic and the report's
+    # stated date both use it, so the code and the model work from one date.
+    as_of_raw = scenario_config.get("as_of_date")
+    as_of = pd.Timestamp(as_of_raw) if as_of_raw else pd.Timestamp.now().normalize()
+
     # Initialize context structure
     context = {
         "scenario": scenario,
         "scenario_title": scenario_title,
+        "as_of_date": as_of.strftime("%Y-%m-%d"),
         "risks": [],
         "vulnerabilities": [],
         "incidents": [],
@@ -2564,8 +2658,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     print("\n  🔍 Loading vulnerabilities and analyzing SLA compliance...")
     vuln_rows, vuln_df = load_csv_data_with_df(
         "vulnerability_findings",
-        required_columns=["FindingID", "Asset", "CVE", "CVSS", "Severity", "Status", "DaysOpen"]
+        required_columns=["Asset", "Severity", "Status"]
     )
+    vuln_rows, vuln_df = normalize_cyber_source("vulnerability_findings", vuln_rows, vuln_df, as_of)
+    if not vuln_df.empty:
+        context["cyber_data_frames"]["vulnerability_findings"] = vuln_df
 
     # Validate and convert numeric/date columns in vulnerabilities DataFrame
     if not vuln_df.empty:
@@ -2586,9 +2683,12 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
         days_open = safe_int(vuln_row.get("DaysOpen"))
         sla_status = vuln_row.get("SLAStatus", "")
 
-        # Determine if SLA is breached
+        # Determine if SLA is breached. A per-finding SLA from the file wins;
+        # the configured thresholds apply only when the file states none.
         is_breach = False
-        if severity == "Critical" and days_open > sla_critical_days:
+        if sla_status:
+            is_breach = sla_status == "BREACH"
+        elif severity == "Critical" and days_open > sla_critical_days:
             is_breach = True
         elif severity == "High" and days_open > sla_high_days:
             is_breach = True
@@ -2660,6 +2760,10 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "resolved_at": incident_row.get("ResolvedAt", ""),
             "mttr_hours": mttr_hours,
             "root_cause": incident_row.get("RootCause", ""),
+            "description": incident_row.get("RootCause", ""),
+            "affected_system": incident_row.get("System", "") or incident_row.get("Service", ""),
+            "time_to_detect_hours": safe_float(incident_row.get("MTTD_Hours")),
+            "time_to_resolve_hours": mttr_hours,
             "status": incident_row.get("Status", ""),
             "impacted_users": incident_row.get("ImpactedUsers", ""),
             "data_exfiltrated": incident_row.get("DataExfiltrated", ""),
@@ -2674,8 +2778,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     print("\n  🛡️ Loading security controls and identifying gaps...")
     control_rows, control_df = load_csv_data_with_df(
         "security_controls",
-        required_columns=["ControlID", "CISPDomain", "ControlName", "MaturityScore", "Status"]
+        required_columns=["ControlID", "ControlName", "Status"]
     )
+    control_rows, control_df = normalize_cyber_source("security_controls", control_rows, control_df, as_of)
+    if not control_df.empty:
+        context["cyber_data_frames"]["security_controls"] = control_df
 
     # Validate and convert numeric columns in controls DataFrame
     if not control_df.empty:
@@ -2695,8 +2802,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
         maturity_score = safe_int(control_row.get("MaturityScore"))
         gap_flag = control_row.get("GapFlag", "").lower() == "yes"
 
-        # Classify maturity
-        if maturity_score >= mature_threshold:
+        # Classify maturity (only when the file carries a score)
+        if "MaturityScore" not in control_row:
+            maturity_score = None
+            maturity_label = "Not rated"
+        elif maturity_score >= mature_threshold:
             maturity_label = "Mature"
         elif maturity_score >= developing_threshold:
             maturity_label = "Developing"
@@ -2731,8 +2841,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     print("\n  📊 Loading security program tasks and computing backlog...")
     task_rows, task_df = load_csv_data_with_df(
         "security_program_tasks",
-        required_columns=["TaskID", "Title", "Priority", "Owner", "Status"]
+        required_columns=["TaskID", "Owner", "Status"]
     )
+    task_rows, task_df = normalize_cyber_source("security_program_tasks", task_rows, task_df, as_of)
+    if not task_df.empty:
+        context["cyber_data_frames"]["security_program_tasks"] = task_df
 
     # Validate and convert numeric/date columns in tasks DataFrame
     if not task_df.empty:
@@ -2767,7 +2880,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
 
         context["program_tasks"].append(task_dict)
 
-        if status == "Overdue":
+        if status == "Overdue" or days_overdue > 0:
             overdue_tasks.append(task_dict)
         elif status == "At Risk":
             at_risk_tasks.append(task_dict)
@@ -2854,8 +2967,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     # === 8. Load Compliance Status ===
     compliance_rows, compliance_df = load_csv_data_with_df(
         "compliance_status",
-        required_columns=["FrameworkID", "Framework", "Domain"]
+        required_columns=["Framework", "Domain"]
     )
+    compliance_rows, compliance_df = normalize_cyber_source("compliance_status", compliance_rows, compliance_df, as_of)
+    if not compliance_df.empty:
+        context["cyber_data_frames"]["compliance_status"] = compliance_df
     context["compliance_status"] = compliance_rows
 
     # Validate and convert numeric/date columns in compliance DataFrame
@@ -2909,8 +3025,8 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     high_backlog_threshold = debt_config.get("high_backlog", 100)
 
     # Count open critical/high vulnerabilities
-    critical_vulns = [v for v in context["vulnerabilities"] if v["severity"] == "Critical" and v["status"] == "Open"]
-    high_vulns = [v for v in context["vulnerabilities"] if v["severity"] == "High" and v["status"] == "Open"]
+    critical_vulns = [v for v in context["vulnerabilities"] if v["severity"] == "Critical" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]
+    high_vulns = [v for v in context["vulnerabilities"] if v["severity"] == "High" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]
 
     # Total debt score: critical vulns + high vulns + overdue tasks + control gaps
     debt_score = len(critical_vulns) + len(high_vulns) + len(overdue_tasks) + len(control_gaps)
@@ -3532,6 +3648,8 @@ Use emoji indicators: 🔴 Critical/High, 🟡 Medium/Warning, 🟢 Low/Healthy
 
 ## SECTION 2: # CX Risk Heat Map
 
+**Placement rule**: Place each risk by its own `impact` and `likelihood` fields from the risks list. These come from the risk register. Do not derive impact from `severity`; the two can differ for the same risk.
+
 - Start with a 1–2 sentence summary of the overall risk distribution.
 - Then output a single HTML table with this exact structure and class:
 
@@ -3753,7 +3871,7 @@ Generate the markdown report now.
 
 def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str = None) -> str:
     """
-    Call OpenAI to generate the summary.
+    Call the model to generate the summary.
 
     Args:
         combined_data: Combined text from all sources
@@ -3767,30 +3885,25 @@ def summarize_with_ai(combined_data: str, config: Dict[str, Any], scenario: str 
 
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
-    max_tokens = ai_config.get("max_tokens", 2000)
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"\n🤖 Generating summary with {model}...")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system="You are an expert Technical Program Manager who creates crisp, actionable executive summaries.",
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": "You are an expert Technical Program Manager who creates crisp, actionable executive summaries."
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], scenario: Optional[str] = None) -> str:
     """
-    Call OpenAI to generate summary from structured risk context (v2 for Platinum scenarios).
+    Call the model to generate summary from structured risk context (v2 for Platinum scenarios).
 
     Args:
         risk_context: Structured risk context from build_risk_context()
@@ -3806,34 +3919,29 @@ def summarize_with_ai_v2(risk_context: Dict[str, Any], config: Dict[str, Any], s
     # Use same AI config as v1
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
-    max_tokens = ai_config.get("max_tokens", 2000)
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"\n🤖 Generating Platinum-tier risk analysis with {model}...")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system=(
+            "You are a senior Customer Experience Risk Advisor for Aurora National Bank. "
+            "You create consulting-grade, board-ready executive risk assessments with McKinsey-level clarity and rigor. "
+            "Your reports inform multi-million dollar resource allocation decisions for C-level executives.\n\n"
+            "CRITICAL OUTPUT RULES:\n"
+            "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
+            "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
+            "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
+            "• Start immediately with the first markdown heading"
+        ),
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a senior Customer Experience Risk Advisor for Aurora National Bank. "
-                    "You create consulting-grade, board-ready executive risk assessments with McKinsey-level clarity and rigor. "
-                    "Your reports inform multi-million dollar resource allocation decisions for C-level executives.\n\n"
-                    "CRITICAL OUTPUT RULES:\n"
-                    "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
-                    "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
-                    "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
-                    "• Start immediately with the first markdown heading"
-                )
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, Any], scenario: str) -> str:
@@ -3875,8 +3983,8 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
         "top_risks": context.get("top_risks", [])[:5],  # Top 5 risks
         "vulnerabilities_summary": {
             "total": len(context.get("vulnerabilities", [])),
-            "critical_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "Critical" and v["status"] == "Open"]),
-            "high_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "High" and v["status"] == "Open"]),
+            "critical_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "Critical" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]),
+            "high_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "High" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]),
             "sla_breaches": security_debt.get("sla_breaches", 0),
             "critical_with_exploits": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "Critical" and v["exploit_in_wild"] == "Yes"]),
             "sample_breaches": [v for v in context.get("vulnerabilities", []) if v.get("is_sla_breach")][:3]
@@ -3928,43 +4036,37 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     prompt = build_data_driven_cyber_prompt(context, config, scenario)
 
 
-    # Use OpenAI to generate the report
+    # Call the model to generate the report
     ai_config = config.get("ai", {})
     model = ai_config.get("model", MODEL)
-    temperature = ai_config.get("temperature", 0.3)
-    max_tokens = ai_config.get("max_tokens", 4000)  # Longer for cyber reports
+    max_tokens = ai_config.get("max_tokens", 32000)
+    effort = ai_config.get("effort")
 
     print(f"   Model: {model}")
-    print(f"   Temperature: {temperature}")
     print(f"   Max tokens: {max_tokens}")
 
-    response = client.chat.completions.create(
+    summary_text = call_model(
+        prompt,
+        system=(
+            "You are a Chief Information Security Officer (CISO) and elite cybersecurity management consultant. "
+            "You create board-ready security program intelligence reports with exceptional clarity, rigor, and business acumen. "
+            "Your reports inform multi-million dollar security investment decisions and risk mitigation strategies for Fortune 500 executives.\n\n"
+            "CRITICAL OUTPUT RULES:\n"
+            "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
+            "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
+            "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
+            "• Start immediately with the first markdown heading\n"
+            "• Use professional, executive-level language\n"
+            "• Separate facts (from data) from interpretation (your analysis)\n"
+            "• Quantify everything: use dollars, percentages, counts, dates"
+        ),
         model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are a Chief Information Security Officer (CISO) and elite cybersecurity management consultant. "
-                    "You create board-ready security program intelligence reports with exceptional clarity, rigor, and business acumen. "
-                    "Your reports inform multi-million dollar security investment decisions and risk mitigation strategies for Fortune 500 executives.\n\n"
-                    "CRITICAL OUTPUT RULES:\n"
-                    "• Output ONLY plain markdown (headings, paragraphs, bullet lists, tables)\n"
-                    "• Do NOT emit any raw HTML tags (<div>, <span>, <section>, class=, etc.)\n"
-                    "• Do NOT wrap your answer in code fences (no ```markdown or ``` blocks)\n"
-                    "• Start immediately with the first markdown heading\n"
-                    "• Use professional, executive-level language\n"
-                    "• Separate facts (from data) from interpretation (your analysis)\n"
-                    "• Quantify everything: use dollars, percentages, counts, dates"
-                )
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=temperature,
         max_tokens=max_tokens,
+        effort=effort,
     )
 
     print("   ✓ Report generated successfully\n")
-    return response.choices[0].message.content.strip()
+    return summary_text
 
 
 def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = None) -> str:
@@ -3974,7 +4076,12 @@ def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = 
         scenario_config = config["scenarios"][scenario]
         md_config = scenario_config.get("output", {}).get("formats", {}).get("markdown", {})
         report_title = scenario_config.get("title", "Report")
-        sources = "Jira, Wrike, Slack, Gmail, HubSpot, Confluence, Calendar, Risk Register"
+        if scenario == "sentient_cyber_pmo":
+            sources = ("Risk Register, Financial Exposure, Vulnerability Findings, Incident Log, "
+                       "Security Controls, Program Tasks, Stakeholders, Threat Intel, "
+                       "Compliance Status, Weekly Metrics, Executive Updates")
+        else:
+            sources = "Jira, Wrike, Slack, Gmail, HubSpot, Confluence, Calendar, Risk Register"
     else:
         md_config = config.get("output", {}).get("formats", {}).get("markdown", {})
         report_title = config.get("report", {}).get("title", "Weekly Program Status")
@@ -4904,13 +5011,8 @@ Generate the executive summary now:"""
 
     # Call LLM
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=500
-        )
-        summary = response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=500)
+        summary = reply_text
         print(f"    ✓ Generated executive summary ({len(summary)} chars, ~{len(summary.split())} words)")
         return summary
     except Exception as e:
@@ -5085,13 +5187,8 @@ def _generate_section(section_name: str, data: str, instructions: str) -> str:
 Generate the section now:"""
 
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=300
-        )
-        return response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=300)
+        return reply_text
     except Exception as e:
         print(f"    ✗ Error generating {section_name}: {e}")
         return f"## {section_name}\n\n[Error generating section]"
@@ -5158,13 +5255,8 @@ def generate_cyber_decisions_block(prioritized: Dict[str, Any], config: Dict[str
 Generate the decisions block now:"""
 
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=400
-        )
-        decisions = response.choices[0].message.content.strip()
+        reply_text = call_model(prompt, max_tokens=400)
+        decisions = reply_text
         print(f"    ✓ Generated decisions block ({len(decisions)} chars)")
         return decisions
     except Exception as e:
