@@ -711,7 +711,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "sla_breaches_count": security_debt.get("sla_breaches", 0),
             "avg_days_open": computed_kpis.get("vulnerability_kpis", {}).get("avg_days_open", 0),
             "avg_cvss": computed_kpis.get("vulnerability_kpis", {}).get("avg_cvss", 0),
-            "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("with_active_exploits", 0),
+            "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("active_exploit_count", "not available"),
             "sla_breached_vulns": [
                 {
                     "finding_id": v.get("finding_id"),

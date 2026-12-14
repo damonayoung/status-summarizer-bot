@@ -98,10 +98,11 @@ After the workflow completes:
 
 ### If Report Generation Fails
 
-If the Anthropic API call fails (quota exceeded, invalid key, etc.):
-- The workflow will show a warning but continue
-- It will deploy the most recent existing HTML file
-- If no HTML files exist, it will deploy a placeholder page explaining setup steps
+If the `ANTHROPIC_API_KEY` secret is set and the report run fails (quota exceeded, invalid key, a cut-off reply, etc.):
+- The workflow run fails and shows the error in the "Generate fresh executive report" step
+- Nothing new is deployed; the previously published page stays up
+
+If the secret is not set, the report step is skipped and a placeholder page explaining the setup steps is deployed.
 
 ---
 

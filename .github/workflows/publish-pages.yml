@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,12 +33,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Runs only when the API key secret exists. With no secret the placeholder
+      # page below is published instead. With a secret, a failed run fails the job.
       - name: Generate fresh executive report
+        if: env.HAS_API_KEY == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           python src/main_v2.py
-        continue-on-error: true
 
       - name: Prepare site for deployment
         run: |
