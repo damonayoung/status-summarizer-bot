@@ -137,6 +137,20 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 
 ---
 
+**RULE 6b: LABEL EVERY INFERRED LINK**
+
+The data records risks, controls, incidents, vulnerabilities and tasks separately. It rarely records how they connect. When you connect two records (a control gap to an incident, a vulnerability to a risk, a task to a risk, one step of an attack path to the next) and no field in the data states that connection, mark it **(inferred)** at that link or at the end of the chain.
+
+- A connection is stated only when a record names the other record or the same system, asset or account.
+- Sharing a domain, a theme or a plausible story is not a stated connection.
+- The tasks file's RelatedRiskID values (R1, R2, ...) do not match the risk register's IDs (SR-001, ...). Treat every task-to-risk link as inferred.
+- Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred).
+
+❌ BAD: "<control-id> gaps → <incident-id> → <asset> exposure" (reads as recorded fact)
+✅ GOOD: "<control-id> gaps → <incident-id> → <asset> exposure (inferred: the incident was on a different system)"
+
+---
+
 **RULE 7: ELIMINATE REDUNDANCY - Each section adds NEW detail**
 
 **EXECUTIVE SUMMARY** is the ONLY place for multi-domain summary:
@@ -613,6 +627,45 @@ Generate the report now.
     return prompt
 
 
+def _value_counts(rows: List[Dict[str, Any]], *keys: str) -> Dict[str, int]:
+    """Count rows by the first of `keys` each row carries, keeping the file's own labels."""
+    counts: Dict[str, int] = {}
+    for row in rows:
+        value = next((row.get(key) for key in keys if row.get(key)), None)
+        label = str(value).strip().title() if value else "Not recorded"
+        counts[label] = counts.get(label, 0) + 1
+    return counts
+
+
+def _risk_matrix_summary(matrix: Dict[str, Any]) -> Dict[str, Any]:
+    """The impact-by-likelihood matrix, reduced to the cells that hold risks."""
+    cells = matrix.get("cells", {}) if isinstance(matrix, dict) else {}
+    occupied = {
+        key: {
+            "impact": key.split("_", 1)[0],
+            "likelihood": key.split("_", 1)[1] if "_" in key else "",
+            "count": cell.get("count", 0),
+            "exposure_millions": cell.get("exposure_millions", 0),
+            "risk_ids": cell.get("risk_ids", []),
+        }
+        for key, cell in cells.items()
+        if isinstance(cell, dict) and cell.get("count")
+    }
+    highest = max(occupied.items(), key=lambda item: item[1]["exposure_millions"], default=(None, None))[0]
+    return {
+        "cell_key_format": "Impact_Likelihood",
+        "occupied_cells": occupied,
+        "total_risks_mapped": sum(cell["count"] for cell in occupied.values()),
+        "highest_exposure_cell": highest or "not available",
+        # Risks whose impact or likelihood is Critical while the other is High or Critical.
+        "critical_zone_risks": [
+            risk_id for key, cell in occupied.items()
+            if key in ("Critical_Critical", "Critical_High", "High_Critical")
+            for risk_id in cell["risk_ids"]
+        ],
+    }
+
+
 def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[str, Any]) -> Dict[str, Any]:
     """
     Build a structured JSON summary of actual security data for the LLM prompt.
@@ -728,17 +781,17 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
         "vulnerability_aging_stats": {
             "total_vulnerabilities": len(context.get("vulnerabilities", [])),
             "by_severity": computed_kpis.get("vulnerability_kpis", {}).get("by_severity", {}),
-            "critical_over_30days": computed_kpis.get("vulnerability_kpis", {}).get("critical_over_30days", 0),
-            "high_over_60days": computed_kpis.get("vulnerability_kpis", {}).get("high_over_60days", 0),
+            "critical_over_30days": computed_kpis.get("vulnerability_kpis", {}).get("critical_over_30days", "not available"),
+            "high_over_60days": computed_kpis.get("vulnerability_kpis", {}).get("high_over_60days", "not available"),
             "sla_breach_rate_pct": computed_kpis.get("vulnerability_kpis", {}).get("sla_breach_rate_pct", 0),
             "sla_breaches_count": security_debt.get("sla_breaches", 0),
             "avg_days_open": computed_kpis.get("vulnerability_kpis", {}).get("avg_days_open", 0),
-            "avg_cvss": computed_kpis.get("vulnerability_kpis", {}).get("avg_cvss", 0),
+            "avg_cvss": computed_kpis.get("vulnerability_kpis", {}).get("avg_cvss_score", "not available"),
             "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("active_exploit_count", "not available"),
             "sla_breached_vulns": [
                 {
                     "finding_id": v.get("finding_id"),
-                    "cve": v.get("cve"),
+                    "cve": v.get("cve") or "not available",
                     "asset": v.get("asset"),
                     "severity": v.get("severity"),
                     "cvss": v.get("cvss"),
@@ -764,7 +817,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             },
             "maturity_scores_available": "avg_maturity_pct" in computed_kpis.get("control_compliance_kpis", {}),
             "avg_maturity_pct": computed_kpis.get("control_compliance_kpis", {}).get("avg_maturity_pct", "not available"),
-            "top_gap_domains": computed_kpis.get("control_compliance_kpis", {}).get("top_gap_domains", {}),
+            "top_gap_domains": computed_kpis.get("control_compliance_kpis", {}).get("top_gap_domains") or "not available",
             "critical_control_gaps": [
                 {
                     "control_id": c.get("control_id"),
@@ -822,11 +875,11 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "failing": computed_kpis.get("control_compliance_kpis", {}).get("failing_count")
                 }
             },
-            "by_framework": computed_kpis.get("control_compliance_kpis", {}).get("by_framework", {}),
+            "by_framework": computed_kpis.get("control_compliance_kpis", {}).get("by_framework") or "not available",
             "frameworks_at_risk": [
                 fw for fw, data in computed_kpis.get("control_compliance_kpis", {}).get("by_framework", {}).items()
                 if data.get("compliant_pct", 100) < 80
-            ]
+            ] if computed_kpis.get("control_compliance_kpis", {}).get("by_framework") else "not available"
         },
 
         # Program backlog metrics
@@ -836,12 +889,17 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "overdue_pct": computed_kpis.get("program_governance_kpis", {}).get("overdue_pct", 0),
             "at_risk_count": program_backlog.get("at_risk_count", 0),
             "blocked_count": program_backlog.get("blocked_count", 0),
-            "avg_completion_pct": computed_kpis.get("program_governance_kpis", {}).get("avg_completion_pct", 0),
+            "avg_completion_pct": (
+                round(sum(t.get("completion_pct") or 0 for t in context.get("program_tasks", []))
+                      / len(context.get("program_tasks", [])), 1)
+                if context.get("program_tasks") else "not available"
+            ),
+            "tasks_by_status": computed_kpis.get("program_governance_kpis", {}).get("by_status", {}),
             "overdue_tasks": [
                 {
-                    "task_id": t.get("id"),
+                    "task_id": t.get("task_id") or t.get("id"),
                     "title": t.get("title"),
-                    "priority": t.get("priority"),
+                    "priority": t.get("priority") or "not recorded",
                     "owner": t.get("owner"),
                     "due_date": t.get("due_date"),
                     "days_overdue": t.get("days_overdue")
@@ -854,7 +912,10 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
         # Stakeholder sentiment summary
         "stakeholder_sentiment": {
             "total_stakeholders": len(context.get("stakeholders_raw", [])),
-            "sentiment_distribution": computed_kpis.get("program_governance_kpis", {}).get("stakeholder_sentiment", {}),
+            # Counts of the Attitude each stakeholder is recorded with, and of the
+            # Sentiment label on each executive update, exactly as the files state them.
+            "attitude_counts": _value_counts(context.get("stakeholders_raw", []), "attitude"),
+            "exec_update_sentiment_counts": _value_counts(context.get("exec_updates", []), "sentiment", "Sentiment"),
             "high_influence_blockers": [
                 {
                     "name": sh.get("name"),
@@ -963,32 +1024,16 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
         "vulnerability_hotspots": [
             {
                 "asset": vh.get("asset"),
-                "vulnerability_count": vh.get("count"),
+                "vulnerability_count": vh.get("total_vulns", vh.get("count")),
                 "critical_count": vh.get("critical_count"),
-                "sla_breach_count": vh.get("sla_breach_count")
+                "high_count": vh.get("high_count"),
+                "sla_breach_count": vh.get("sla_breaches", vh.get("sla_breach_count"))
             }
             for vh in context.get("vuln_hotspots", [])
         ][:5],
 
         # Cyber Risk Heatmap (Impact × Likelihood matrix)
-        "cyber_risk_matrix": {
-            "matrix_cells": context.get("cyber_risk_matrix", {}),
-            "total_risks_mapped": sum(
-                cell.get("count", 0) if isinstance(cell, dict) else 0
-                for cell in context.get("cyber_risk_matrix", {}).values()
-            ),
-            "highest_exposure_cell": max(
-                (item for item in context.get("cyber_risk_matrix", {}).items() if isinstance(item[1], dict)),
-                key=lambda x: x[1].get("exposure_millions", 0),
-                default=("Unknown_Unknown", {"count": 0, "exposure_millions": 0})
-            )[0] if context.get("cyber_risk_matrix") else "Unknown_Unknown",
-            "critical_zone_risks": [
-                risk_id
-                for cell_key, cell_data in context.get("cyber_risk_matrix", {}).items()
-                if isinstance(cell_data, dict) and ("Critical_Critical" in cell_key or "Critical_High" in cell_key or "High_Critical" in cell_key)
-                for risk_id in cell_data.get("risk_ids", []) if isinstance(cell_data.get("risk_ids", []), list)
-            ]
-        },
+        "cyber_risk_matrix": _risk_matrix_summary(context.get("cyber_risk_matrix", {})),
 
         # Actual numbers for prompt interpolation
         "key_metrics": {
