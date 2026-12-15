@@ -162,3 +162,15 @@ def test_task_005_has_no_recorded_risk(data):
     tasks = {t["task_id"]: t for t in data["program_backlog_metrics"]["overdue_tasks"]}
     assert tasks["TASK-005"]["related_risk_id"] == "not recorded"
     assert tasks["TASK-010"]["related_risk_id"] == "SR-002"
+
+
+def test_every_remediation_part_is_given_and_must_add_up(data, prompt):
+    """The 90-day line once allowed 'max 2 actions', so the $0.45M task cost was dropped."""
+    parts = data["financial_exposure_breakdown"]["remediation_breakdown"]
+    assert len(parts) == 3 and round(sum(parts.values()), 2) == 1.55
+    assert "max 2 actions" not in prompt
+    assert "must add up to the total you give" in prompt
+
+
+def test_attaching_a_domain_total_counts_as_a_link(prompt):
+    assert "attaching it to a task or control is a link" in prompt

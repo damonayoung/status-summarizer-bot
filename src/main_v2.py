@@ -1301,7 +1301,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         recommendations_7day.append({
             "priority": 1,
             "action": f"Mitigate {highest_risk['risk_id']}: {highest_risk['title']}",
-            "rationale": f"Highest financial exposure (${highest_risk['impact_millions']}M)",
+            "rationale": f"Largest single cost driver in the model: {highest_risk['category'].lower()} ${highest_risk['impact_millions']}M",
             "owner": highest_risk.get("owner") or "not recorded",
             "timeline": "Days 1-7"
         })

@@ -4751,8 +4751,8 @@
           <li><strong>Largest Exposure Cell:</strong> Review risks with combined
             ${{ (cyber_risk_matrix.cells.values()|map(attribute='exposure_millions')|max) }}M exposure
           </li>
-          <li><strong>Mitigation Priority:</strong> Focus on top-right quadrant (Critical Impact + Certain Likelihood) first,
-            then cascade down to high-medium severity zones
+          <li><strong>Mitigation Priority:</strong> Start with risks rated High or Critical on both impact and likelihood,
+            then the cells where one of the two is Medium
           </li>
         </ul>
       </div>
