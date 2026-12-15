@@ -3865,7 +3865,7 @@
         <article class="risk-card card">
           <header class="risk-card-header">
             <div>
-              <div class="risk-id">{{ risk.id }}{% if loop.index == 1 %} · Critical risk #1{% elif loop.index == 2 %} · Critical risk #2{% endif %}</div>
+              <div class="risk-id">{{ risk.id }} · Top exposure #{{ loop.index }}</div>
               <h3 class="risk-title">{{ risk.title }}</h3>
             </div>
             <span class="badge
@@ -3922,73 +3922,34 @@
       </div>
     </section>
 
-    <!-- Stakeholder Landscape -->
+    <!-- Stakeholder Landscape: grouped by the influence level the stakeholder file records -->
     <section class="stakeholder-section">
       <h2 class="section-title">Stakeholder Landscape</h2>
       <div class="stakeholder-grid">
+        {% for group in stakeholder_groups %}
         <div class="stakeholder-quadrant card">
           <div class="quadrant-header">
-            <span class="quadrant-label">High Influence · High Support</span>
-            <span class="quadrant-tag">Champions</span>
+            <span class="quadrant-label">{{ group.influence }} influence</span>
+            <span class="quadrant-tag quadrant-tag-muted">{{ group.people|length }}</span>
           </div>
           <ul class="stakeholder-list">
-            {% for s in stakeholders_champions %}
+            {% for s in group.people %}
             <li>
-              <span class="name">{{ s.name }}<span class="stakeholder-tag">Champion</span></span>
+              <span class="name">{{ s.name }}{% if s.type %}<span class="stakeholder-tag tag-observer">{{ s.type }}</span>{% endif %}{% if s.support %}<span class="stakeholder-tag">{{ s.support }} support</span>{% endif %}</span>
               <span class="role">{{ s.role }}</span>
             </li>
             {% endfor %}
           </ul>
         </div>
-
-        <div class="stakeholder-quadrant card">
-          <div class="quadrant-header">
-            <span class="quadrant-label">High Influence · Low Support</span>
-            <span class="quadrant-tag quadrant-tag-danger">Blockers</span>
-          </div>
-          <ul class="stakeholder-list">
-            {% for s in stakeholders_blockers %}
-            <li>
-              <span class="name">{{ s.name }}<span class="stakeholder-tag tag-blocker">Blocker</span></span>
-              <span class="role">{{ s.role }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
-
-        <div class="stakeholder-quadrant card">
-          <div class="quadrant-header">
-            <span class="quadrant-label">Low Influence · High Support</span>
-            <span class="quadrant-tag quadrant-tag-muted">Advocates</span>
-          </div>
-          <ul class="stakeholder-list">
-            {% for s in stakeholders_advocates %}
-            <li>
-              <span class="name">{{ s.name }}<span class="stakeholder-tag tag-advocate">Critical partner</span></span>
-              <span class="role">{{ s.role }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
-
-        <div class="stakeholder-quadrant card">
-          <div class="quadrant-header">
-            <span class="quadrant-label">Low Influence · Low Support</span>
-            <span class="quadrant-tag quadrant-tag-muted">Observers</span>
-          </div>
-          <ul class="stakeholder-list">
-            {% for s in stakeholders_observers %}
-            <li>
-              <span class="name">{{ s.name }}<span class="stakeholder-tag tag-observer">Execution owner</span></span>
-              <span class="role">{{ s.role }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
+        {% endfor %}
       </div>
 
       <p class="stakeholder-note">
-        Focus the next 7 days on converting key blockers towards neutral or supportive, while keeping champions actively sponsoring the CX program.
+        {% if stakeholders_support_recorded %}
+        Influence and support as recorded in the stakeholder file. The Markdown report discusses who is gating which decisions.
+        {% else %}
+        Influence and engagement type as recorded in the stakeholder file, which has no support rating. The Markdown report discusses who is gating which decisions; any support levels it gives are the model's inference.
+        {% endif %}
       </p>
     </section>
 

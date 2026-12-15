@@ -61,13 +61,13 @@ python src/main_v2.py --scenario sentient_cyber_pmo
 
 Each writes a dated `.md` and `.html` report to `output/`, and the two risk scenarios add their charts under `output/charts/`. The main script checks for a key before doing anything, but the context and chart stages never use it. Any non-empty value gets through those stages and the run then stops at the API call. The committed sample charts were produced that way.
 
-`demo_stage1_context_builder.py` runs the cyber scenario's context builder on its own, needs no key, and prints the computed metrics without writing files. `demo_stage2_prioritization.py` imports the main pipeline, so it needs a key, and it stops partway through an unfinished stage. `src/main.py` is the original single-source version and summarizes only the meeting notes file.
+`demo_stage1_context_builder.py` runs an older cyber context builder (`src/cyber_context_builder.py`) that the pipeline does not use. It needs no key and writes no files, but it reads the column names the sample files do not have, so several of its figures are wrong (for example 7 critical incidents where the file has 2, and $0.0M exposure). Treat it as a record of an earlier design, not a source of figures. `src/main.py` is the original single-source version and summarizes only the meeting notes file.
 
 A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `ANTHROPIC_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. With the secret, a failed report run fails the workflow instead of publishing. Setup notes are in `.github/PAGES_SETUP.md`.
 
 ## Faithfulness check
 
-Before a weekly or CX report is written, `src/faithfulness.py` compares it with the inputs the model was given.
+Before any report is written, `src/faithfulness.py` compares it with the inputs the model was given.
 
 **Weekly status report.** The inputs are free text (notes, Jira, Slack), so the check works from that text:
 
@@ -81,9 +81,13 @@ Counts and other bare numbers, statuses, and who owns what are not checked.
 
 **CX risk report.** The inputs are structured, so the check is tighter. Every dollar amount must be a risk's exposure, a sum of exposures, or a figure stated in the prompt. Every percentage must be stated in the prompt, a share of total exposure, or a change between two values of the same weekly metric. Every risk, Jira, Wrike, HubSpot, and Confluence ID must exist in the loaded data. Every heat-map cell must agree with the register's impact and likelihood for the risks it names, counts, or totals.
 
+**Cyber PMO report.** The prompt carries the data as a JSON block, and the check reads it. Every risk, finding, control, task, incident, threat, requirement, CVE and MITRE ID must exist in the inputs. Every dollar amount must be stated in the data or be a sum of amounts stated together (such as the risks' exposures or the remediation components). Every percentage must be stated, a change between two weeks of the same metric, a count as a share of its population, or an amount as a share of a stated total. Every date up to the report date must appear in the inputs; later dates are read as the proposed deadlines the prompt asks for and are not checked. Counts, statuses, owners, and whether estate-wide and watch-list figures are labelled correctly are not checked.
+
 If anything fails, the run stops with a non-zero exit, nothing is written to the normal output path, and the report is saved under `output/rejected/` with the list of problems at the top. In the Pages workflow that means a rejected report fails the run and the published page keeps its previous content. `faithfulness.mode` in `config.yaml` can be set to `warn` (print and publish) or `off`.
 
-The cyber report is not checked. Run against the reports generated during development, the CX check rejected the seven of eight that had a wrong heat map; the weekly check passed all eight weekly reports, so the evidence that it catches errors comes from the invented statements in the tests, not from a real bad report.
+Run against the reports generated during development: the CX check rejected the seven of eight that had a wrong heat map; the cyber check rejected seven of eight, for invented control, task, incident and CVE IDs, invented maturity percentages, and EBITDA figures from before the cyber data fix, and passed the current one; the weekly check passed all eight, so the evidence that it catches errors there comes from the invented statements in the tests, not from a real bad report.
+
+How strict the checks are differs by kind of figure. IDs and dollar amounts are tight. A percentage given to one decimal place is moderately tight (in the cyber check about a quarter of all possible one-decimal values would pass). A whole-number percentage is weakly checked, because many inputs round to the same integer.
 
 ## Tests
 
@@ -101,6 +105,10 @@ The suite makes no model calls and needs no API key; it runs in a few seconds an
 
 The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. Building the cyber inputs also renders that scenario's charts into `output/charts/`.
 
+## Dependencies
+
+`requirements.txt` pins each runtime package to an exact version; `dev-requirements.txt` adds the test and lint tools. The pinned set installs from prebuilt packages on Python 3.10 through 3.13, on Linux and on Apple-silicon Macs, and the test suite passes with it. Packages these depend on are not pinned. To upgrade, change a version, run the tests, and let the Tests workflow confirm it on the pull request.
+
 ## Configuration
 
 `config.yaml` holds the data-source paths, the model and token cap, the report sections, the output formats, and the three scenario definitions. `.env.example` lists the environment variables.
@@ -115,7 +123,7 @@ src/context/                EBITDA waterfall context builder (CX scenario)
 src/charts/                 chart generators (CX scenario)
 src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py,
 src/cyber_schema.py         context, charts, prompt, and column adapter for the cyber scenario
-src/faithfulness.py         checks a model-written weekly or CX report against its inputs
+src/faithfulness.py         checks every model-written report against its inputs
 templates/                  HTML report template
 tests/                      test suite (no model calls)
 sample_data/                synthetic inputs for the three scenarios

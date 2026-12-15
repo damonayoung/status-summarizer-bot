@@ -1,4 +1,7 @@
-pytest>=8.0.0
-coverage>=7.6.0
-ruff>=0.6.0
-black>=24.8.0
+# Development dependencies: the runtime set plus test and lint tools.
+-r requirements.txt
+
+pytest==9.2.0
+coverage==7.16.2
+ruff==0.17.7
+black==26.10.1

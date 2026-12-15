@@ -27,7 +27,7 @@ from context import build_ebitda_context
 # repository; they are imported lazily where used so the other scenarios still run.
 from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
 from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
-from faithfulness import UnfaithfulReportError, check_cx_report, check_weekly_report, find_config_value
+from faithfulness import UnfaithfulReportError, check_cx_report, check_cyber_report, check_weekly_report, find_config_value
 
 
 
@@ -99,6 +99,19 @@ def load_config(config_path: str = "config.yaml") -> Dict[str, Any]:
     """Load configuration from YAML file."""
     with open(config_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def _shares_adding_to_100(values: Dict[str, float]) -> Dict[str, int]:
+    """Whole-number percentage shares of a total that add to exactly 100 (largest remainder)."""
+    total = sum(values.values())
+    if not total:
+        return {key: 0 for key in values}
+    exact = {key: value / total * 100 for key, value in values.items()}
+    shares = {key: int(share) for key, share in exact.items()}
+    short = 100 - sum(shares.values())
+    for key in sorted(exact, key=lambda k: exact[k] - shares[k], reverse=True)[:short]:
+        shares[key] += 1
+    return shares
 
 
 def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, Any]:
@@ -250,6 +263,10 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
         "crit_low": "$0M", "crit_med": "$0M", "crit_high": "$0M", "crit_crit": "$0M",
     }
 
+    # Exact cell totals; the display strings above are formatted from these once,
+    # so a cell holding several risks is not built from already-rounded figures.
+    heat_values: Dict[str, float] = {key: 0.0 for key in heatmap}
+
     impact_col = "ImpactLevel"
     like_col = "LikelihoodLevel"
 
@@ -290,14 +307,11 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
 
             key = f"{impact_key}_{like_key}"   # "high_high", "med_low", etc.
             if key in heatmap:
-                current_str = heatmap[key]
-                try:
-                    current_val = float(
-                        current_str.replace("$", "").replace("M", "") or 0.0
-                    )
-                except Exception:
-                    current_val = 0.0
-                heatmap[key] = f"${current_val + exposure_val:.1f}M"
+                heat_values[key] += exposure_val
+
+        for key, value in heat_values.items():
+            if value:
+                heatmap[key] = f"${value:.1f}M"
 
     # --- 5) Top 3 Risks from merged_df ---
 
@@ -330,79 +344,52 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
                 "plan_summary": r.get("Plan", "Stabilize CX flows and implement controls."),
             })
 
-    # Compute heatmap exposure shares for the sidebar
+    # Exposure shares by impact row, for the sidebar. Computed from the exact
+    # cell totals and rounded with the largest-remainder method, so the three
+    # shares always add to 100%.
     high_crit_share = "~0%"
     med_share = "~0%"
     low_share = "~0%"
 
-    if total_exposure_millions:
-        def _sum_keys(keys):
-            total = 0.0
-            for k in keys:
-                val = heatmap.get(k, "$0M")
-                try:
-                    total += float(val.replace("$", "").replace("M", "")) if val else 0.0
-                except Exception:
-                    continue
-            return total
+    row_totals = {
+        "high_crit": sum(v for k, v in heat_values.items() if k.startswith(("high_", "crit_"))),
+        "med": sum(v for k, v in heat_values.items() if k.startswith("med_")),
+        "low": sum(v for k, v in heat_values.items() if k.startswith("low_")),
+    }
+    mapped = sum(row_totals.values())
+    if mapped:
+        shares = _shares_adding_to_100(row_totals)
+        high_crit_share = f"{shares['high_crit']}%"
+        med_share = f"{shares['med']}%"
+        low_share = f"{shares['low']}%"
 
-        # High & Critical impact buckets (all High and Critical rows)
-        high_crit_total = _sum_keys([
-            "high_low", "high_med", "high_high", "high_crit",
-            "crit_low", "crit_med", "crit_high", "crit_crit"
-        ])
-        # Medium impact buckets (entire Medium row)
-        med_total = _sum_keys(["med_low", "med_med", "med_high", "med_crit"])
-        # Low impact buckets (entire Low row)
-        low_total = _sum_keys(["low_low", "low_med", "low_high", "low_crit"])
-
-        high_crit_share = f"{(high_crit_total / total_exposure_millions * 100):.0f}%"
-        med_share = f"{(med_total / total_exposure_millions * 100):.0f}%"
-        low_share = f"{(low_total / total_exposure_millions * 100):.0f}%"
-
-    # --- 4) Stakeholder quadrants ---
-
-    stakeholders_champions: List[Dict[str, Any]] = []
-    stakeholders_blockers: List[Dict[str, Any]] = []
-    stakeholders_advocates: List[Dict[str, Any]] = []
-    stakeholders_observers: List[Dict[str, Any]] = []
+    # --- 4) Stakeholders ---
+    # Grouped by the influence level the stakeholder file records. The file has
+    # no support rating, so none is inferred; a Support column, if one is ever
+    # added, is shown as stated.
+    stakeholder_groups: List[Dict[str, Any]] = []
+    stakeholders_high_influence_low_support: List[Dict[str, Any]] = []
+    has_support = False
 
     if not stakeholders_df.empty:
-        # Expect columns: Name, Role, Influence (High/Medium/Low), Type or support column
-        for (_, row) in stakeholders_df.iterrows():
+        support_col = next((c for c in stakeholders_df.columns if c.lower() == "support"), None)
+        has_support = support_col is not None
+        by_level: Dict[str, List[Dict[str, Any]]] = {}
+        for _, row in stakeholders_df.iterrows():
+            influence = str(row.get("Influence", "") or "Not recorded").strip() or "Not recorded"
             item = {
-                "name": row.get("Name", row.get("name", "Unknown")),
-                "role": row.get("Role", row.get("role", "")),
+                "name": row.get("Name", "Unknown"),
+                "role": row.get("Role", ""),
+                "type": str(row.get("Type", "") or "").strip(),
+                "org": str(row.get("Org", "") or "").strip(),
+                "support": str(row.get(support_col, "") or "").strip() if has_support else "",
             }
-            influence = str(row.get("Influence", row.get("influence", ""))).lower()
-
-            # Check if there's a support column, otherwise use Type field for classification
-            if "support" in row or "Support" in row:
-                support = str(row.get("Support", row.get("support", ""))).lower()
-            else:
-                # Use Type and Role to infer support level
-                stype = str(row.get("Type", row.get("type", ""))).lower()
-                role_str = str(row.get("Role", row.get("role", ""))).lower()
-                name_str = str(row.get("Name", row.get("name", ""))).lower()
-
-                # Classify as blocker if Risk/Compliance related
-                if "risk" in role_str or "compliance" in role_str or "renée park" in name_str:
-                    support = "low"
-                elif stype in ["sponsor", "driver"]:
-                    support = "high"
-                elif stype in ["deliver", "adopt"]:
-                    support = "high"
-                else:
-                    support = "medium"
-
-            if influence == "high" and support == "high":
-                stakeholders_champions.append(item)
-            elif influence == "high" and support == "low":
-                stakeholders_blockers.append(item)
-            elif support == "high":  # Low/Medium influence + high support
-                stakeholders_advocates.append(item)
-            else:
-                stakeholders_observers.append(item)
+            by_level.setdefault(influence, []).append(item)
+            if has_support and influence.lower() == "high" and item["support"].lower() == "low":
+                stakeholders_high_influence_low_support.append(item)
+        order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        for level in sorted(by_level, key=lambda name: order.get(name.lower(), 9)):
+            stakeholder_groups.append({"influence": level, "people": by_level[level]})
 
     # --- 5) 7-day timeline ---
     # Generate timeline phases from risk register data
@@ -552,10 +539,9 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
         "med_share": med_share,
         "low_share": low_share,
         "top_risks": top_risks,
-        "stakeholders_champions": stakeholders_champions,
-        "stakeholders_blockers": stakeholders_blockers,
-        "stakeholders_advocates": stakeholders_advocates,
-        "stakeholders_observers": stakeholders_observers,
+        "stakeholder_groups": stakeholder_groups,
+        "stakeholders_support_recorded": has_support,
+        "stakeholders_high_influence_low_support": stakeholders_high_influence_low_support,
         "timeline_phases": timeline_phases,
     })
 
@@ -4153,6 +4139,43 @@ def enforce_weekly_faithfulness(summary: str, combined_data: str, config: Dict[s
                                 "ticket ID, date, amount, percentage and name")
 
 
+def _scenario_source_text(config: Dict[str, Any], scenario: str) -> str:
+    """The raw text of every enabled input file of a scenario, for the faithfulness check."""
+    texts = []
+    sources = config.get("scenarios", {}).get(scenario, {}).get("data_sources", {})
+    for source in sources.values():
+        if not isinstance(source, dict) or not source.get("enabled", True) or not source.get("path"):
+            continue
+        try:
+            with open(source["path"], encoding="utf-8-sig") as handle:
+                texts.append(handle.read())
+        except OSError:
+            continue
+    return "\n".join(texts)
+
+
+def enforce_cyber_faithfulness(summary: str, cyber_context: Dict[str, Any], config: Dict[str, Any],
+                               scenario: str, output_dir: str = "output") -> List[str]:
+    """
+    Check a cyber PMO report against its inputs before it is written.
+
+    Every record ID, dollar amount and percentage, and every date up to the
+    report date, must appear in the data the model was given or follow from it
+    (see src/faithfulness.py). `faithfulness.mode` in config.yaml sets what
+    happens otherwise: fail (default), warn, or off.
+
+    Returns the list of problems (empty when the report passes or the check is off).
+    """
+    if _faithfulness_mode(config) == "off":
+        return []
+
+    from cyber_prompt_builder import build_data_driven_cyber_prompt
+    prompt = build_data_driven_cyber_prompt(cyber_context, config, scenario)
+    problems = check_cyber_report(summary, prompt, _scenario_source_text(config, scenario))
+    return _act_on_faithfulness(problems, summary, config, scenario, output_dir,
+                                "record ID, date, amount and percentage")
+
+
 def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = None) -> str:
     """Write summary to Markdown file."""
     # Get output config from scenario or default
@@ -4571,11 +4594,13 @@ def _cx_computed_vars(dash: Dict[str, Any], risk_context: Optional[Dict[str, Any
             f"${total:.1f}M of mapped exposure; the largest single risk is {top[0].get('id')} "
             f"{top[0].get('title')} at ${_num(top[0].get('exposure_millions'), 0.0):.1f}M."
         )
-    blockers = dash.get("stakeholders_blockers", []) or []
-    out["exec_now"] = (
-        f"Sentiment {dash.get('sentiment_delta_text', '')}; escalations {dash.get('escalations_delta_text', '')}; "
-        f"{len(blockers)} high-influence stakeholder{'s' if len(blockers) != 1 else ''} resistant."
+    exec_now = (
+        f"Sentiment {dash.get('sentiment_delta_text', '')}; escalations {dash.get('escalations_delta_text', '')}"
     )
+    if dash.get("stakeholders_support_recorded"):
+        resistant = dash.get("stakeholders_high_influence_low_support", []) or []
+        exec_now += f"; {len(resistant)} high-influence stakeholder{'s' if len(resistant) != 1 else ''} with low support"
+    out["exec_now"] = exec_now + "."
     phases = dash.get("timeline_phases", []) or []
     if phases and phases[0].get("actions"):
         out["exec_next_7"] = "; ".join(phases[0]["actions"])
@@ -4891,525 +4916,6 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
     return filepath
 
 
-def prioritize_cyber_context(cyber_context: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Stage 2: Prioritization/Compression Layer
-
-    Distills the rich cyber_context from Stage 1 into a small, LLM-ready summary.
-
-    This function is pure and deterministic:
-    - No LLM calls
-    - No I/O operations
-    - Same input always produces same output
-
-    Args:
-        cyber_context: Rich context dict from build_cyber_context() (Stage 1)
-
-    Returns:
-        Prioritized dict with:
-        - top_risks: Top 5 risks by EBITDA_Impact
-        - weakest_domains: 3 weakest CISSP domains
-        - kpis: Executive-level KPI subset
-        - top_compliance_gaps: Top 3 compliance gaps by risk rating
-        - security_debt: Curated security debt metrics
-        - program_health: Curated program health metrics
-        - financials: Full financial aggregates (passed through)
-    """
-    print("\n🎯 [Stage 2] Prioritizing cyber context for LLM processing...")
-
-    prioritized = {}
-
-    # === 1. Top 5 Risks by EBITDA Impact ===
-    risks_df = cyber_context.get("risks", pd.DataFrame())
-
-    if not risks_df.empty and "EBITDA_Impact" in risks_df.columns:
-        # Sort by EBITDA_Impact descending, take top 5
-        top_risks_df = risks_df.nlargest(5, "EBITDA_Impact")
-
-        # Convert to list of dicts with required fields
-        prioritized["top_risks"] = []
-        for _, row in top_risks_df.iterrows():
-            prioritized["top_risks"].append({
-                "RiskID": row.get("RiskID", "Unknown"),
-                "Domain": row.get("Domain", "Unknown"),
-                "Description": row.get("Description", ""),
-                "ExposureAmount": row.get("ExposureAmount", 0),
-                "Likelihood": row.get("Likelihood", "Unknown"),
-                "EBITDA_Impact": row.get("EBITDA_Impact", 0)
-            })
-
-        print(f"    ✓ Selected top 5 risks by EBITDA impact (total: ${sum(r['EBITDA_Impact'] for r in prioritized['top_risks']) / 1_000_000:.1f}M)")
-    else:
-        prioritized["top_risks"] = []
-        print("    ✗ No risk data available")
-
-    # === 2. Top 3 Weakest CISSP Domains ===
-    domain_scores = cyber_context.get("domain_scores", {})
-
-    if domain_scores:
-        # Sort by score ascending (lowest scores = weakest domains)
-        sorted_domains = sorted(domain_scores.items(), key=lambda x: x[1])
-
-        # Take top 3 weakest
-        prioritized["weakest_domains"] = [
-            {"domain": domain, "score": score}
-            for domain, score in sorted_domains[:3]
-        ]
-
-        print(f"    ✓ Identified 3 weakest CISSP domains: {', '.join(d['domain'] for d in prioritized['weakest_domains'])}")
-    else:
-        prioritized["weakest_domains"] = []
-        print("    ✗ No domain scores available")
-
-    # === 3. Executive KPI Subset ===
-    all_kpis = cyber_context.get("kpis", {})
-
-    # Curated subset for executives
-    executive_kpi_keys = [
-        "total_incidents",
-        "critical_incidents_count",
-        "avg_mttd_hours",
-        "avg_mttr_hours",
-        "open_critical_vulns",
-        "overdue_vulns_count",
-        "failing_controls_count",
-        "total_ebitda_impact"
-    ]
-
-    prioritized["kpis"] = {
-        key: all_kpis.get(key, 0)
-        for key in executive_kpi_keys
-    }
-
-    kpi_count = len([v for v in prioritized["kpis"].values() if v != 0])
-    print(f"    ✓ Selected {kpi_count} executive KPIs from {len(all_kpis)} total metrics")
-
-    # === 4. Top 3 Compliance Gaps ===
-    compliance_gaps = cyber_context.get("compliance_gaps", [])
-
-    if compliance_gaps:
-        # Filter for High or Medium-High risk rating
-        high_risk_gaps = [
-            gap for gap in compliance_gaps
-            if gap.get("RiskRating", "").lower() in ["high", "medium-high"]
-        ]
-
-        # Take top 3
-        prioritized["top_compliance_gaps"] = high_risk_gaps[:3]
-
-        print(f"    ✓ Selected top 3 compliance gaps (from {len(compliance_gaps)} total)")
-    else:
-        prioritized["top_compliance_gaps"] = []
-        print("    ✗ No compliance gaps available")
-
-    # === 5. Curated Security Debt Metrics ===
-    security_debt = cyber_context.get("security_debt", {})
-
-    # Only include executive-relevant fields
-    prioritized["security_debt"] = {
-        "total_open_vulns": security_debt.get("total_open_vulns", 0),
-        "critical_vulns_open": security_debt.get("critical_vulns_open", 0),
-        "count_overdue_vulns": security_debt.get("count_overdue_vulns", 0),
-        "oldest_vuln_age_days": security_debt.get("oldest_vuln_age_days", 0)
-    }
-
-    print(f"    ✓ Curated security debt: {prioritized['security_debt']['critical_vulns_open']} critical vulns, {prioritized['security_debt']['count_overdue_vulns']} overdue")
-
-    # === 6. Curated Program Health Metrics ===
-    program_health = cyber_context.get("program_health", {})
-
-    prioritized["program_health"] = {
-        "total_tasks": program_health.get("total_tasks", 0),
-        "percent_in_progress": program_health.get("percent_in_progress", 0.0),
-        "percent_not_started": program_health.get("percent_not_started", 0.0),
-        "tasks_blocked_count": program_health.get("tasks_blocked_count", 0),
-        "high_risk_tasks_open": program_health.get("high_risk_tasks_open", 0)
-    }
-
-    print(f"    ✓ Curated program health: {prioritized['program_health']['total_tasks']} tasks, {prioritized['program_health']['tasks_blocked_count']} blocked")
-
-    # === 7. Financial Aggregates (Pass Through) ===
-    prioritized["financials"] = cyber_context.get("financials", {})
-
-    total_exposure = prioritized["financials"].get("total_exposure", 0)
-    total_ebitda = prioritized["financials"].get("total_ebitda_impact", 0)
-    print(f"    ✓ Financial aggregates: ${total_exposure / 1_000_000:.1f}M exposure, ${total_ebitda / 1_000_000:.1f}M EBITDA impact")
-
-    print(f"\n✅ [Stage 2] Prioritization complete!")
-    print(f"    • Compressed from full context → {len(prioritized['top_risks'])} risks + {len(prioritized['weakest_domains'])} domains + {len(prioritized['kpis'])} KPIs")
-
-    return prioritized
-
-
-def generate_cyber_executive_summary(prioritized: Dict[str, Any], config: Dict[str, Any]) -> str:
-    """
-    Stage 3a: Generate Executive Summary from prioritized context
-
-    Uses LLM to create a concise executive summary focusing on:
-    - One headline sentence
-    - 4-6 KPI bullets
-    - Exactly 3 "Decisions Required"
-
-    Args:
-        prioritized: Prioritized context from Stage 2
-        config: Application configuration
-
-    Returns:
-        Executive summary markdown string (~8 lines total)
-    """
-    print("\n📝 [Stage 3a] Generating Executive Summary...")
-
-    # Extract relevant data
-    kpis = prioritized.get("kpis", {})
-    top_risks = prioritized.get("top_risks", [])[:3]  # Top 3 only
-    financials = prioritized.get("financials", {})
-    weakest_domains = prioritized.get("weakest_domains", [])
-
-    # Build prompt
-    import json
-    data_json = json.dumps({
-        "kpis": kpis,
-        "top_3_risks": top_risks,
-        "total_ebitda_impact": financials.get("total_ebitda_impact", 0),
-        "total_exposure": financials.get("total_exposure", 0),
-        "weakest_domains": weakest_domains
-    }, indent=2)
-
-    prompt = f"""You are a CISO preparing an executive cybersecurity summary for the CEO, CFO, and Board.
-
-**Data** (from prioritized context):
-{data_json}
-
-**Task**: Generate an executive summary with EXACTLY this structure:
-
-1. **ONE HEADLINE SENTENCE** (15 words max):
-   Pattern: "Security posture is [improving/stable/deteriorating] across [domains], creating [preventable/active] breach path with $X.XM EBITDA exposure."
-
-2. **KPI ROW** (4-6 bullets):
-   - **Total Risk Exposure**: $X.XM
-   - **Incidents**: X (from total_incidents)
-   - **MTTR**: X.X hours (from avg_mttr_hours)
-   - **Critical Vulns Overdue**: X (from overdue_vulns_count)
-   - **Failing Controls**: X (from failing_controls_count)
-   - **EBITDA Impact**: $X.XM (from total_ebitda_impact)
-
-3. **EXACTLY 3 DECISIONS REQUIRED**:
-   Format per decision:
-   **[Decision]** (Owner: [Role] | When: [Timeframe] | Addresses: [RiskID/Domain])
-
-   Base decisions on top_3_risks and weakest_domains data above.
-
-**Constraints**:
-- Total output: ~8 lines
-- No paragraphs
-- No generic advice
-- Use actual RiskIDs, dollar amounts, and metrics from data above
-- Each decision must reference a specific risk or domain from the data
-
-**Output Format**: Plain markdown, no code fences.
-
-Generate the executive summary now:"""
-
-    # Call LLM
-    try:
-        reply_text = call_model(prompt, max_tokens=500)
-        summary = reply_text
-        print(f"    ✓ Generated executive summary ({len(summary)} chars, ~{len(summary.split())} words)")
-        return summary
-    except Exception as e:
-        print(f"    ✗ Error generating executive summary: {e}")
-        return "# Executive Summary\n\n[Error generating summary]"
-
-
-def generate_cyber_section_summaries(prioritized: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, str]:
-    """
-    Stage 3b: Generate section summaries from prioritized context
-
-    Creates focused summaries for 6 sections:
-    - risk_posture
-    - threats_and_incidents
-    - vulnerabilities_and_debt
-    - controls_and_compliance
-    - program_execution
-    - financial_impact
-
-    Each section follows "What → Why → Do" structure (5-7 lines max).
-
-    Args:
-        prioritized: Prioritized context from Stage 2
-        config: Application configuration
-
-    Returns:
-        Dict mapping section name to markdown summary
-    """
-    print("\n📝 [Stage 3b] Generating section summaries...")
-
-    sections = {}
-
-    # Extract data for sections
-    top_risks = prioritized.get("top_risks", [])
-    kpis = prioritized.get("kpis", {})
-    compliance_gaps = prioritized.get("top_compliance_gaps", [])
-    security_debt = prioritized.get("security_debt", {})
-    program_health = prioritized.get("program_health", {})
-    financials = prioritized.get("financials", {})
-    weakest_domains = prioritized.get("weakest_domains", [])
-
-    import json
-
-    # === 1. Risk Posture ===
-    risk_data = json.dumps({
-        "top_5_risks": top_risks[:5],
-        "weakest_domains": weakest_domains
-    }, indent=2)
-
-    sections["risk_posture"] = _generate_section(
-        section_name="Cyber Risk Posture",
-        data=risk_data,
-        instructions="""
-**What**: Summarize top risks by RiskID with breach paths (Initial Access → Lateral Movement → Impact)
-**Why**: State CISSP domain + business impact (e.g., "Cloud Security: Credential theft → $X.XM GDPR penalties")
-**Do**: Concrete action with timeframe
-
-5-7 lines max. No repetition of executive summary."""
-    )
-
-    # === 2. Threats & Incidents ===
-    incident_data = json.dumps({
-        "total_incidents": kpis.get("total_incidents", 0),
-        "critical_incidents": kpis.get("critical_incidents_count", 0),
-        "avg_mttd_hours": kpis.get("avg_mttd_hours", 0),
-        "avg_mttr_hours": kpis.get("avg_mttr_hours", 0)
-    }, indent=2)
-
-    sections["threats_and_incidents"] = _generate_section(
-        section_name="Threat & Incident Trends",
-        data=incident_data,
-        instructions="""
-**What**: Describe incident patterns and attack types
-**Why**: CISSP domain (Security Operations) + business impact
-**Do**: Concrete action with timeframe
-
-5-7 lines max. Start with "Incident trends show..."."""
-    )
-
-    # === 3. Vulnerabilities & Debt ===
-    vuln_data = json.dumps({
-        "security_debt": security_debt,
-        "open_critical_vulns": kpis.get("open_critical_vulns", 0),
-        "overdue_vulns": kpis.get("overdue_vulns_count", 0)
-    }, indent=2)
-
-    sections["vulnerabilities_and_debt"] = _generate_section(
-        section_name="Vulnerability & Security Debt",
-        data=vuln_data,
-        instructions="""
-**What**: Highlight critical CVEs and SLA breaches
-**Why**: CISSP domain (IAM/Software Security) + business impact
-**Do**: Concrete action with timeframe
-
-5-7 lines max. Start with "Vulnerability data shows..."."""
-    )
-
-    # === 4. Controls & Compliance ===
-    compliance_data = json.dumps({
-        "top_compliance_gaps": compliance_gaps,
-        "failing_controls": kpis.get("failing_controls_count", 0),
-        "weakest_domains": weakest_domains
-    }, indent=2)
-
-    sections["controls_and_compliance"] = _generate_section(
-        section_name="Controls & Compliance (CISSP Alignment)",
-        data=compliance_data,
-        instructions="""
-**What**: List failing controls and compliance gaps by framework
-**Why**: CISSP domain (Security & Risk Management) + audit/contract risk
-**Do**: Concrete action with timeframe
-
-5-7 lines max."""
-    )
-
-    # === 5. Program Execution ===
-    program_data = json.dumps({
-        "program_health": program_health
-    }, indent=2)
-
-    sections["program_execution"] = _generate_section(
-        section_name="Program Execution & Governance",
-        data=program_data,
-        instructions="""
-**What**: Highlight blocked tasks and velocity issues
-**Why**: CISSP domain (Security Governance) + business impact
-**Do**: Concrete action with timeframe
-
-5-7 lines max."""
-    )
-
-    # === 6. Financial Impact ===
-    financial_data = json.dumps({
-        "total_ebitda_impact": financials.get("total_ebitda_impact", 0),
-        "ebitda_by_driver": financials.get("ebitda_by_driver", {}),
-        "top_risks": top_risks[:3]
-    }, indent=2)
-
-    sections["financial_impact"] = _generate_section(
-        section_name="Financial Impact (EBITDA)",
-        data=financial_data,
-        instructions="""
-**What**: Show EBITDA drivers by category (revenue, opex, penalties, downtime)
-**Why**: CFO-ready: What's controllable in 90 days?
-**Do**: State 90-day scenarios: "Do nothing" vs "Controllable"
-
-5-7 lines max. Start with "EBITDA waterfall shows..."."""
-    )
-
-    print(f"    ✓ Generated {len(sections)} section summaries")
-    return sections
-
-
-def _generate_section(section_name: str, data: str, instructions: str) -> str:
-    """Helper function to generate a single section summary."""
-    prompt = f"""You are a CISO writing a concise section for an executive cyber report.
-
-**Section**: {section_name}
-
-**Data**:
-{data}
-
-**Instructions**:
-{instructions}
-
-**Structure**: What → Why → Do (bullets only, no paragraphs)
-**Length**: 5-7 lines max
-**Audience**: CEO, CFO, CTO
-
-**Output Format**: Plain markdown, no code fences.
-
-Generate the section now:"""
-
-    try:
-        reply_text = call_model(prompt, max_tokens=300)
-        return reply_text
-    except Exception as e:
-        print(f"    ✗ Error generating {section_name}: {e}")
-        return f"## {section_name}\n\n[Error generating section]"
-
-
-def generate_cyber_decisions_block(prioritized: Dict[str, Any], config: Dict[str, Any]) -> str:
-    """
-    Stage 3c: Generate "Decisions & Next 30 Days" block
-
-    Creates a focused decision list with:
-    - 3-5 numbered recommendations
-    - Each with: Action + Owner role + Timeframe + Risk/EBITDA driver
-
-    Args:
-        prioritized: Prioritized context from Stage 2
-        config: Application configuration
-
-    Returns:
-        Decisions block markdown string (~6 lines)
-    """
-    print("\n📝 [Stage 3c] Generating Decisions & Next 30 Days...")
-
-    # Extract relevant data
-    top_risks = prioritized.get("top_risks", [])[:5]
-    weakest_domains = prioritized.get("weakest_domains", [])
-    financials = prioritized.get("financials", {})
-    program_health = prioritized.get("program_health", {})
-
-    import json
-    data_json = json.dumps({
-        "top_5_risks": top_risks,
-        "weakest_domains": weakest_domains,
-        "total_ebitda_impact": financials.get("total_ebitda_impact", 0),
-        "tasks_blocked_count": program_health.get("tasks_blocked_count", 0)
-    }, indent=2)
-
-    prompt = f"""You are a CISO preparing a "Decisions & Next 30 Days" section for the CEO and Board.
-
-**Data** (from prioritized context):
-{data_json}
-
-**Task**: Generate a decisions block with:
-
-1. **Intro line**:
-   "To materially improve cyber posture over the next 30 days, we recommend:"
-
-2. **3-5 numbered recommendations**:
-   Format per recommendation:
-   [#]. **[Action]** | Owner: [Role] | Timeframe: [< X days] | Domain: [CISSP Domain] | Addresses: [RiskID + $X.XM]
-
-   Example:
-   1. **Deploy CSPM for S3 bucket scanning** | Owner: CISO | Timeframe: < 14 days | Domain: Cloud Security | Addresses: SR-003 → $9.0M regulatory penalties
-
-   Base recommendations on top_5_risks and weakest_domains from data above.
-
-**Constraints**:
-- Total output: ~6 lines (intro + 3-5 recommendations)
-- No "Decisions Required" subsection (this is the full output)
-- Use actual RiskIDs and dollar amounts from data
-- Each recommendation must reference specific risk or domain from data
-
-**Output Format**: Plain markdown, no code fences.
-
-Generate the decisions block now:"""
-
-    try:
-        reply_text = call_model(prompt, max_tokens=400)
-        decisions = reply_text
-        print(f"    ✓ Generated decisions block ({len(decisions)} chars)")
-        return decisions
-    except Exception as e:
-        print(f"    ✗ Error generating decisions: {e}")
-        return "# Decisions & Next 30 Days\n\n[Error generating decisions]"
-
-
-def generate_cyber_narrative(prioritized: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Stage 3: Generate complete cyber narrative from prioritized context
-
-    Orchestrates LLM calls to create executive-grade narrative components:
-    - Executive summary (headline + KPIs + 3 decisions)
-    - 6 section summaries (risk, threats, vulns, compliance, program, financial)
-    - Decisions block (3-5 recommendations)
-
-    This is the LLM processing stage of the pipeline:
-    Stage 1 (build_cyber_context) → Stage 2 (prioritize) → Stage 3 (narrative) → Stage 4 (output)
-
-    Args:
-        prioritized: Prioritized context from Stage 2 (prioritize_cyber_context)
-        config: Application configuration
-
-    Returns:
-        Dict with:
-        - executive_summary: str
-        - sections: Dict[str, str]
-        - decisions: str
-    """
-    print("\n" + "=" * 80)
-    print("STAGE 3: LLM Narrative Generation")
-    print("=" * 80)
-
-    narrative = {}
-
-    # 3a. Executive Summary
-    narrative["executive_summary"] = generate_cyber_executive_summary(prioritized, config)
-
-    # 3b. Section Summaries
-    narrative["sections"] = generate_cyber_section_summaries(prioritized, config)
-
-    # 3c. Decisions Block
-    narrative["decisions"] = generate_cyber_decisions_block(prioritized, config)
-
-    print("\n✅ [Stage 3] Narrative generation complete!")
-    print(f"    • Executive Summary: {len(narrative['executive_summary'])} chars")
-    print(f"    • Sections: {len(narrative['sections'])} sections")
-    print(f"    • Decisions: {len(narrative['decisions'])} chars")
-
-    return narrative
-
-
 def main(scenario: str = None):
     """
     Main execution flow.
@@ -5516,48 +5022,6 @@ def main(scenario: str = None):
         # Risk matrix is already built and in cyber_context["cyber_risk_matrix"]
         # Stakeholder quadrants are already built and in cyber_context["stakeholder_quadrants"]
 
-        # === STAGE 2: Prioritization/Compression Layer ===
-        # Distill rich cyber_context into LLM-ready summary
-        # Pure function (no LLM calls, no I/O)
-        # Selects:
-        #   - Top 5 risks by EBITDA impact
-        #   - 3 weakest CISSP domains
-        #   - Executive KPI subset (8 key metrics)
-        #   - Top 3 compliance gaps
-        #   - Curated security debt and program health
-        # prioritized = prioritize_cyber_context(cyber_context)
-        # NOTE: Not yet wired - keeping existing flow for now
-
-        # === STAGE 3: LLM Narrative Generation ===
-        # NEW APPROACH (using Stage 2 + Stage 3):
-        # narrative = generate_cyber_narrative(prioritized, config)
-        # Returns:
-        #   {
-        #     "executive_summary": str,
-        #     "sections": {
-        #       "risk_posture": str,
-        #       "threats_and_incidents": str,
-        #       "vulnerabilities_and_debt": str,
-        #       "controls_and_compliance": str,
-        #       "program_execution": str,
-        #       "financial_impact": str
-        #     },
-        #     "decisions": str
-        #   }
-        #
-        # Then assemble into final markdown:
-        # summary = f"""# Executive Summary
-        # {narrative['executive_summary']}
-        #
-        # ## Cyber Risk Posture
-        # {narrative['sections']['risk_posture']}
-        #
-        # ## Threat & Incident Trends
-        # {narrative['sections']['threats_and_incidents']}
-        # ... etc
-        # """
-
-        # EXISTING APPROACH (current production):
         # Generate AI summary using cybersecurity-specific summarizer
         # This uses build_data_driven_cyber_prompt() with 10 rules:
         #   RULE 1-6: Data grounding and trend validation
@@ -5567,6 +5031,11 @@ def main(scenario: str = None):
         #   RULE 10: Word limits per section (2,000 words total)
         # Generates 9 sections including new "Decisions Required"
         summary = summarize_cyber_program_with_ai(cyber_context, config, scenario)
+
+        # Refuse to publish a report whose figures do not trace to its inputs
+        cyber_formats = config.get("scenarios", {}).get(scenario, {}).get("output", {}).get("formats", {})
+        enforce_cyber_faithfulness(summary, cyber_context, config, scenario,
+                                   cyber_formats.get("markdown", {}).get("path", "output"))
 
         # Write outputs
         print("\n📝 Writing outputs...")

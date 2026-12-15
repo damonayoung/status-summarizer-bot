@@ -1,16 +1,19 @@
-# Core dependencies
-anthropic>=2.20.0
-python-dotenv>=1.1.0
-PyYAML>=6.0.0
-pydantic>=2.9.0
-jinja2>=3.1.4
-requests>=2.32.3
-pandas>=2.0.0
+# Runtime dependencies, pinned to exact versions.
+#
+# These versions install on Python 3.10 through 3.13. The test suite passes
+# with them on 3.10 (locally) and 3.13 (the Tests workflow). Dependencies of
+# these packages are not pinned.
+#
+# To upgrade: change a version here, run `python -m pytest`, and let the
+# Tests workflow confirm it on the pull request.
 
-# Visualization
-matplotlib>=3.8.0
+anthropic==2.20.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
+jinja2==3.1.6
+pandas==2.3.3
+numpy==2.2.6
+matplotlib==3.10.9
 
-# Optional: For future enhancements
-# requests>=2.32.0  # For webhook integrations
-# slack-sdk>=3.0.0  # For Slack bot integration
-# jira>=3.0.0       # For Jira API integration
+# Optional: src/charts/risk_charts.py uses seaborn for styling when it is
+# installed and falls back to plain matplotlib when it is not.

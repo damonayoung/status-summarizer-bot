@@ -454,3 +454,242 @@ def check_weekly_report(report: str, sources: str, prompt: Optional[str] = None)
     problems += unsupported_percents(body, percents_in_prompt(given) | derivable_percents(sources))
     problems += unknown_surnames(body, sources)
     return problems
+
+
+# ---------------------------------------------------------------------------
+# The cyber PMO scenario. Its prompt carries the data as one JSON block, so
+# the check reads that block and works out from it which figures are given
+# and which follow from them.
+# ---------------------------------------------------------------------------
+
+CYBER_ID = re.compile(
+    r"\b(?:SR|VULN|CTRL|TASK|THR|SH|UPD)-\d+\b"
+    r"|\bINC-\d{4}-\d+\b"
+    r"|\b[A-Z]{2,8}-[A-Z]{2,4}-\d+\b"
+    r"|\bCVE-\d{4}-\d{4,}\b"
+    r"|\bT1\d{3}(?:\.\d{3})?\b"
+)
+SLASH_DATE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b")
+_JSON_BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL)
+_MAX_GROUP = 12  # subset sums of more values than this are too many and too loose
+
+
+def prompt_data(prompt: str) -> Dict[str, Any]:
+    """The JSON data block embedded in a prompt, or an empty dict."""
+    match = _JSON_BLOCK.search(prompt)
+    if not match:
+        return {}
+    try:
+        return json.loads(match.group(1))
+    except ValueError:
+        return {}
+
+
+def _walk(node: Any, key: str = ""):
+    """Yield (key, value, parent) for every leaf of a nested JSON value."""
+    if isinstance(node, dict):
+        for child_key, child in node.items():
+            yield from _walk(child, child_key)
+    elif isinstance(node, list):
+        for child in node:
+            yield from _walk(child, key)
+    else:
+        yield key, node
+
+
+def _containers(node: Any):
+    """Every dict and list inside a nested JSON value, the value itself included."""
+    if isinstance(node, (dict, list)):
+        yield node
+        for child in (node.values() if isinstance(node, dict) else node):
+            yield from _containers(child)
+
+
+def _number(value: Any) -> Optional[float]:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
+
+
+def _is_money_key(key: str) -> bool:
+    return "million" in key.lower()
+
+
+def _is_percent_key(key: str) -> bool:
+    lowered = key.lower()
+    return "pct" in lowered or "percent" in lowered or lowered.endswith("_rate")
+
+
+def _is_count_key(key: str) -> bool:
+    lowered = key.lower()
+    return any(word in lowered for word in ("count", "total", "open", "breach", "gaps", "overdue", "blocked", "critical", "high", "medium", "low")) \
+        and not _is_money_key(key) and not _is_percent_key(key)
+
+
+def cyber_allowed_money(data: Dict[str, Any], prompt: str, sources: str) -> Set[float]:
+    """Dollar amounts (in millions) that the cyber inputs state or that are sums of them."""
+    allowed = set(money_in_prompt(prompt)) | {0.0}
+    # Amounts written in the source files' notes, such as "800K opex" or "1.2M rev/day".
+    for amount, unit in re.findall(r"(\d+(?:\.\d+)?)\s?(M|K)\b", sources):
+        allowed.add(float(amount) if unit == "M" else float(amount) / 1000)
+    for key, value in _walk(data):
+        number = _number(value)
+        if number is not None and _is_money_key(key):
+            allowed.add(number)
+    for container in _containers(data):
+        if isinstance(container, dict):
+            siblings = [_number(v) for k, v in container.items() if _is_money_key(k)]
+            siblings = [v for v in siblings if v is not None]
+            if 1 < len(siblings) <= _MAX_GROUP:
+                allowed |= subset_sums(siblings)
+        else:
+            by_key: Dict[str, List[float]] = {}
+            for item in container:
+                if isinstance(item, dict):
+                    for k, v in item.items():
+                        number = _number(v)
+                        if number is not None and _is_money_key(k):
+                            by_key.setdefault(k, []).append(number)
+            for values in by_key.values():
+                if 1 < len(values) <= _MAX_GROUP:
+                    allowed |= subset_sums(values)
+    return allowed
+
+
+def _is_total_key(key: str) -> bool:
+    lowered = key.lower()
+    return any(word in lowered for word in ("total", "gross", "baseline"))
+
+
+def cyber_allowed_percents(data: Dict[str, Any], prompt: str, sources: str) -> Set[float]:
+    """
+    Percentages the cyber inputs state, or that follow from them:
+
+      * a change between two values of the same weekly metric;
+      * a count as a share of a population (a list's length or a stated total);
+      * an amount, or a sum of amounts, as a share of a stated money total.
+    """
+    allowed = percents_in_prompt(prompt) | percents_in_prompt(sources)
+    counts: Set[float] = set()
+    populations: Set[float] = set()
+    money_totals: Set[float] = set()
+    for key, value in _walk(data):
+        number = _number(value)
+        if number is None:
+            continue
+        if _is_percent_key(key):
+            allowed.add(number)
+            if 0 < number <= 1:
+                allowed.add(number * 100)
+        elif _is_money_key(key):
+            if _is_total_key(key) and number > 0:
+                money_totals.add(number)
+        elif _is_count_key(key) and number == int(number) and 0 < number <= 200:
+            counts.add(number)
+            if _is_total_key(key):
+                populations.add(number)
+    for container in _containers(data):
+        if isinstance(container, list) and container and all(isinstance(item, dict) for item in container):
+            populations.add(float(len(container)))
+            series: Dict[str, List[float]] = {}
+            for item in container:
+                for k, v in item.items():
+                    number = _number(v)
+                    if number is not None:
+                        series.setdefault(k, []).append(number)
+            allowed |= percent_changes({k: v for k, v in series.items() if len(v) > 1})
+    for whole in populations:
+        for part in counts:
+            if part < whole:
+                allowed.add(part / whole * 100)
+    for whole in money_totals:
+        for part in cyber_allowed_money(data, prompt, sources):
+            if 0 < part < whole:
+                allowed.add(part / whole * 100)
+    return allowed
+
+
+def _dated(text: str, default_year: int) -> List[Tuple[int, int, int]]:
+    """(year, month, day) for every date in the text; a date written without a year gets `default_year`."""
+    found = []
+    for month, day, range_end in WORDED_DATE.findall(text):
+        for value in (day, range_end):
+            if value and 1 <= int(value) <= 31:
+                found.append((default_year, MONTHS[month.lower()], int(value)))
+    for year, month, day in ISO_DATE.findall(text):
+        found.append((int(year), int(month), int(day)))
+    for month, day, year in SLASH_DATE.findall(text):
+        if 1 <= int(month) <= 12 and 1 <= int(day) <= 31:
+            full_year = int(year) + 2000 if len(year) == 2 else int(year)
+            found.append((full_year, int(month), int(day)))
+    return found
+
+
+def unsupported_past_dates(report: str, sources: str, as_of: Tuple[int, int, int]) -> List[str]:
+    """
+    Dates on or before the as-of date that the inputs do not contain.
+
+    A date after the as-of date is read as a proposed deadline, which the
+    prompt asks the model to set, and is not checked.
+    """
+    known = {(month, day) for _, month, day in _dated(sources, as_of[0])}
+    names = [None, "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    problems = []
+    for number, line in _lines(report):
+        for year, month, day in sorted(set(_dated(line, as_of[0]))):
+            if (year, month, day) <= as_of and (month, day) not in known:
+                problems.append(f"line {number}: {names[month]} {day}, {year} is not a date in the inputs")
+    return problems
+
+
+def check_cyber_report(report: str, prompt: str, sources: str) -> List[str]:
+    """
+    Check a cyber PMO report against the prompt it was written from and the
+    source files behind it.
+
+    `prompt` is the full prompt, including its JSON data block. `sources` is the
+    text of the scenario's input files.
+
+    Checked: record IDs (risks, findings, controls, tasks, incidents, threats,
+    requirements, CVEs, MITRE techniques), dates up to the report date, dollar
+    amounts, percentages.
+    Not checked: dates after the report date (read as proposed deadlines),
+    counts, statuses, owners, and the scope labelling of estate-wide versus
+    watch-list figures.
+    """
+    data = prompt_data(prompt)
+    given = prompt + "\n" + sources
+    body = "\n".join(
+        "" if line.startswith("# ") or line.startswith("*Generated automatically") else line
+        for line in report.splitlines()
+    )
+    problems: List[str] = []
+    if not data:
+        problems.append("prompt: no JSON data block was found, so figures could not be checked")
+
+    known_ids = set(CYBER_ID.findall(given))
+    for number, line in _lines(body):
+        for record in CYBER_ID.findall(line):
+            if record not in known_ids:
+                problems.append(f"line {number}: {record} does not exist in the inputs")
+
+    as_of_text = str(data.get("report_date", ""))
+    as_of_match = ISO_DATE.search(as_of_text)
+    if as_of_match:
+        as_of = tuple(int(part) for part in as_of_match.groups())
+        problems += unsupported_past_dates(body, given, as_of)
+    else:
+        problems.append("prompt: no report_date in the data block, so dates could not be checked")
+
+    money_allowed = cyber_allowed_money(data, prompt, sources)
+    for number, line in _lines(body):
+        for amount, unit in MONEY.findall(line):
+            value = float(amount) if unit == "M" else float(amount) / 1000
+            decimals = _decimals(amount) + (3 if unit == "K" else 0)
+            if not _matches(value, money_allowed, decimals):
+                problems.append(f"line {number}: ${amount}{unit} is not an amount in the inputs or a sum of them")
+
+    problems += unsupported_percents(body, cyber_allowed_percents(data, prompt, sources))
+    return problems
