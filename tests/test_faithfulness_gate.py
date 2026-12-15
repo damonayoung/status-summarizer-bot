@@ -72,3 +72,37 @@ def test_off_mode_skips_the_check(main_v2, cx_context, config, bad_report, tmp_p
 
 def test_committed_config_uses_fail_mode(config):  # applies to all three scenarios
     assert config["faithfulness"]["mode"] == "fail"
+
+
+GAP_LINE = "\n\n- R4 ($1.05M) crosses the $1.0M High threshold by $50K.\n"
+
+
+def money_problems(problems):
+    """Only the dollar-amount findings (a one-line report has no heat map to check)."""
+    return [problem for problem in problems if "$" in problem]
+
+
+def test_the_gap_between_an_exposure_and_a_config_threshold_passes(main_v2, cx_context, config, good_report, tmp_path):
+    """A live run was blocked for this true statement: $1.05M - $1.0M = $50K."""
+    problems = main_v2.enforce_cx_faithfulness(good_report + GAP_LINE, cx_context, with_mode(config, "fail"),
+                                               SCENARIO, str(tmp_path))
+    assert problems == []
+
+
+def test_the_gap_is_only_accepted_against_the_thresholds(cx_context):
+    import faithfulness as f
+
+    prompt = ""  # nothing in the prompt to fall back on
+    assert money_problems(f.check_cx_report(GAP_LINE, cx_context, prompt, exposure_thresholds_m=[3.0, 1.0, 0.25])) == []
+    assert money_problems(f.check_cx_report(GAP_LINE, cx_context, prompt)) == [
+        "line 3: $50K is not an exposure, a sum of exposures, or in the prompt"
+    ]
+
+
+def test_a_gap_between_two_exposures_is_still_rejected(cx_context):
+    """R2 ($2.45M) minus R4 ($1.05M) = $1.40M: true, but too many such gaps exist to allow them."""
+    import faithfulness as f
+
+    line = "\n\n- R2 exceeds R4 by $1.40M.\n"
+    problems = money_problems(f.check_cx_report(line, cx_context, "", exposure_thresholds_m=[3.0, 1.0, 0.25]))
+    assert problems == ["line 3: $1.40M is not an exposure, a sum of exposures, or in the prompt"]

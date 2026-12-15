@@ -3472,8 +3472,12 @@ def enforce_cx_faithfulness(summary: str, risk_context: Dict[str, Any], config: 
         return []
 
     prompt = _build_platinum_risk_prompt(risk_context, config, scenario)
-    baseline = find_config_value(config.get("scenarios", {}).get(scenario, {}), "baseline_index")
-    problems = check_cx_report(summary, risk_context, prompt, sentiment_baseline=baseline)
+    scenario_config = config.get("scenarios", {}).get(scenario, {})
+    baseline = find_config_value(scenario_config, "baseline_index")
+    thresholds = [find_config_value(scenario_config, key) for key in ("critical_exposure", "high_exposure", "medium_exposure")]
+    thresholds_m = [float(value) / 1_000_000 for value in thresholds if value is not None]
+    problems = check_cx_report(summary, risk_context, prompt, sentiment_baseline=baseline,
+                               exposure_thresholds_m=thresholds_m)
     return _act_on_faithfulness(problems, summary, config, scenario, output_dir,
                                 "figure, record ID and heat-map cell")
 

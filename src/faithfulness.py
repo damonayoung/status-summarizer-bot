@@ -238,9 +238,15 @@ def _to_float(value: Any) -> Optional[float]:
 
 
 def check_cx_report(report: str, risk_context: Dict[str, Any], prompt: str,
-                    sentiment_baseline: Optional[float] = None) -> List[str]:
+                    sentiment_baseline: Optional[float] = None,
+                    exposure_thresholds_m: Iterable[float] = ()) -> List[str]:
     """
     Check a CX risk report against the context it was written from.
+
+    `exposure_thresholds_m` are the config's exposure thresholds in millions. The
+    gap between one risk's exposure and one threshold ("crosses the $1.0M line by
+    $50K") is accepted. Gaps between other amounts are not: every exposure is a
+    multiple of $50K, so allowing them would let almost any round figure through.
 
     Returns a list of problems; an empty list means every checked statement
     traced to an input.
@@ -255,7 +261,8 @@ def check_cx_report(report: str, risk_context: Dict[str, Any], prompt: str,
     # Dollar amounts.
     deals = [amount / 1_000_000 for amount in
              (_to_float(deal.get("AmountUSD")) for deal in risk_context.get("hubspot_raw", [])) if amount is not None]
-    problems += unsupported_money(report, exposures, money_in_prompt(prompt) | set(deals))
+    gaps = {round(abs(exposure - threshold), 6) for exposure in exposures for threshold in exposure_thresholds_m}
+    problems += unsupported_money(report, exposures, money_in_prompt(prompt) | set(deals) | gaps)
 
     # Percentages.
     series: Dict[str, List[float]] = {}
