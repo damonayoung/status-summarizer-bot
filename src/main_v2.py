@@ -1524,9 +1524,9 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                 kpis["vulnerability_kpis"]["open_count"] = len(open_vulns)
 
             # Vulnerabilities with active exploits
-            if "ExploitInWild" in vuln_df.columns:
-                active_exploits = vuln_df[vuln_df["ExploitInWild"].str.lower() == "yes"]
-                kpis["vulnerability_kpis"]["active_exploit_count"] = len(active_exploits)
+            if "ExploitAvailable" in vuln_df.columns:
+                with_exploit = vuln_df[vuln_df["ExploitAvailable"].astype(str).str.lower() == "yes"]
+                kpis["vulnerability_kpis"]["exploit_available_count"] = len(with_exploit)
 
             # Average CVSS score
             if "CVSS" in vuln_df.columns:
@@ -2099,7 +2099,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "owner": vuln_row.get("Owner", ""),
             "days_open": days_open,
             "patch_available": vuln_row.get("PatchAvailable", ""),
-            "exploit_in_wild": vuln_row.get("ExploitInWild", ""),
+            "exploit_available": vuln_row.get("ExploitAvailable", ""),
             "is_sla_breach": is_breach
         }
 
@@ -4034,8 +4034,11 @@ def _cyber_computed_vars(ctx: Dict[str, Any], output_dir: str) -> Dict[str, Any]
     out["exec_top5"] = top5[:5]
 
     out["critical_vulns_open"] = crit
-    exploited = [v for v in ctx.get("vulnerabilities", []) if str(v.get("exploit_in_wild", "")).strip().lower() in ("yes", "true", "1")]
-    out["critical_vulns_subtitle"] = f"{len(exploited)} with a known exploit in the wild" if exploited else f"{high} high open"
+    with_exploit = [v for v in ctx.get("vulnerabilities", []) if str(v.get("exploit_available", "")).strip().lower() in ("yes", "true", "1")]
+    out["critical_vulns_subtitle"] = (
+        f"{len(with_exploit)} finding{'s' if len(with_exploit) != 1 else ''} with a public exploit available"
+        if with_exploit else f"{high} high open"
+    )
     out["sla_breaches"] = sla
     out["sla_breach_subtitle"] = "critical and high findings past SLA"
     if top:

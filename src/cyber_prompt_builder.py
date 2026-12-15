@@ -145,6 +145,7 @@ The data records risks, controls, incidents, vulnerabilities and tasks separatel
 - Sharing a domain, a theme or a plausible story is not a stated connection.
 - A task's RelatedRiskID is a stated link to that risk. A task with no RelatedRiskID has no recorded risk; any risk you attach to it is inferred.
 - Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred).
+- A finding's `exploit_available` means a public exploit exists. The data does not say it has been used against these assets. Write "exploit available", never "exploited", "actively exploited" or "in the wild". Only threat_intel's `active_exploit` describes exploitation, and only for that threat.
 
 ❌ BAD: "<control-id> gaps → <incident-id> → <asset> exposure" (reads as recorded fact)
 ✅ GOOD: "<control-id> gaps → <incident-id> → <asset> exposure (inferred: the incident was on a different system)"
@@ -300,7 +301,7 @@ Each with: Decision → Owner → When → What risk/domain
 **Example**:
 1. **Approve <dollar-impact> budget for <risk-id> remediation** (Owner: <stakeholder-name>, CFO | When: Next 2 weeks | Addresses: <risk-id> $X.XM exposure, N <framework> gaps)
 2. **Authorize N analyst hires to reduce MTTR from N.Nd → N.Nd** (Owner: <stakeholder-name>, CISO | When: Next 30 days | Addresses: $X.XM OpEx drag from incident backlog)
-3. **Prioritize <cve-id> patch on <system-id> over feature roadmap** (Owner: <executive-name>, <role> | When: Next 7 days | Addresses: <risk-id> $X.XM exposure, active exploit)
+3. **Prioritize <cve-id> patch on <system-id> over feature roadmap** (Owner: <executive-name>, <role> | When: Next 7 days | Addresses: <risk-id> $X.XM exposure, exploit available)
 
 **TOTAL WORD COUNT**: Keep under 120 words (headline ~20w, KPIs ~20w, decisions ~80w)
 
@@ -792,7 +793,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "sla_breaches_count": security_debt.get("sla_breaches", 0),
             "avg_days_open": computed_kpis.get("vulnerability_kpis", {}).get("avg_days_open", 0),
             "avg_cvss": computed_kpis.get("vulnerability_kpis", {}).get("avg_cvss_score", "not available"),
-            "with_active_exploits": computed_kpis.get("vulnerability_kpis", {}).get("active_exploit_count", "not available"),
+            "with_exploit_available": computed_kpis.get("vulnerability_kpis", {}).get("exploit_available_count", "not available"),
             "sla_breached_vulns": [
                 {
                     "finding_id": v.get("finding_id"),
@@ -801,7 +802,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "severity": v.get("severity"),
                     "cvss": v.get("cvss"),
                     "days_open": v.get("days_open"),
-                    "exploit_in_wild": v.get("exploit_in_wild")
+                    "exploit_available": v.get("exploit_available")
                 }
                 # Oldest first, so the list the model sees starts with the longest-open findings
                 for v in sorted(context.get("vulnerabilities", []),

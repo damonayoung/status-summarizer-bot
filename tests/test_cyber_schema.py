@@ -19,7 +19,8 @@ def test_open_finding_past_its_own_sla_is_a_breach(capsys):
     assert rows[0]["SLAStatus"] == "BREACH"
     assert rows[0]["FindingID"] == "V-1"
     assert rows[0]["DaysOpen"] == 83
-    assert rows[0]["ExploitInWild"] == "Yes"
+    assert rows[0]["ExploitAvailable"] == "Yes"
+    assert "ExploitInWild" not in rows[0]  # an available exploit is not one seen in use
 
 
 def test_finding_inside_its_sla_is_not_a_breach(capsys):

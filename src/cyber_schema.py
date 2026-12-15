@@ -45,8 +45,10 @@ def _vulnerability(row: Dict[str, Any], as_of: pd.Timestamp) -> Dict[str, Any]:
     age = _num(row.get("Age_Days"))
     if "DaysOpen" not in row and age is not None:
         row["DaysOpen"] = int(age)
-    if "ExploitInWild" not in row and "ExploitAvailable" in row:
-        row["ExploitInWild"] = row["ExploitAvailable"]
+    # The findings file says whether a public exploit is available. It does not say
+    # whether the exploit has been used, so the field keeps that narrower meaning.
+    if "ExploitAvailable" not in row and "ExploitInWild" in row:
+        row["ExploitAvailable"] = row["ExploitInWild"]
     # The file states each finding's own SLA; use it instead of a fixed threshold.
     sla = _num(row.get("SLA_Days"))
     if not row.get("SLAStatus") and age is not None and sla is not None:
