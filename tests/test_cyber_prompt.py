@@ -99,3 +99,40 @@ def test_aging_counts_match_the_findings_file(data):
     aging = data["vulnerability_aging_stats"]
     assert aging["high_over_60days"] == sum(r["Severity"] == "High" and int(r["Age_Days"]) > 60 for r in rows) == 5
     assert aging["critical_over_30days"] == sum(r["Severity"] == "Critical" and int(r["Age_Days"]) > 30 for r in rows) == 3
+
+
+def test_no_field_reaches_the_model_as_a_false_zero_or_blank(data):
+    """
+    Several fields were read under names the context does not use and so
+    reached the model as 0, None or empty. Each is checked against the files.
+    """
+    vulns = read("vulnerability_findings.csv")
+    tasks = read("security_program_tasks.csv")
+    aging = data["vulnerability_aging_stats"]
+    backlog = data["program_backlog_metrics"]
+
+    assert aging["avg_cvss"] == pytest.approx(sum(float(v["CVSS"]) for v in vulns) / len(vulns), abs=0.01)
+    assert all(v["cve"] == "not available" for v in aging["sla_breached_vulns"])
+    assert backlog["avg_completion_pct"] == pytest.approx(sum(int(t["PercentComplete"]) for t in tasks) / len(tasks), abs=0.05)
+    assert [t["task_id"] for t in backlog["overdue_tasks"]] == ["TASK-002", "TASK-005", "TASK-010"]
+    assert all(h["vulnerability_count"] for h in data["vulnerability_hotspots"])
+    assert data["compliance_summary"]["by_framework"] == "not available"
+
+
+def test_stakeholder_counts_use_the_files_own_labels(data):
+    people = read("security_stakeholders.csv")
+    counts = data["stakeholder_sentiment"]["attitude_counts"]
+    assert counts == {"Champion": 4, "Blocker": 3, "Advocate": 3, "Neutral": 2}
+    assert sum(counts.values()) == len(people)
+    assert sum(data["stakeholder_sentiment"]["exec_update_sentiment_counts"].values()) == len(read("security_exec_updates.csv"))
+
+
+def test_risk_matrix_counts_every_risk(data):
+    """total_risks_mapped was 0: the summary looked for cells one level too high."""
+    register = {r["RiskID"]: (r["ImpactLevel"], r["LikelihoodLevel"]) for r in read("security_risk_register.csv")}
+    matrix = data["cyber_risk_matrix"]
+    placed = {risk: (cell["impact"], cell["likelihood"]) for cell in matrix["occupied_cells"].values() for risk in cell["risk_ids"]}
+
+    assert matrix["total_risks_mapped"] == len(register) == 8
+    assert placed == register
+    assert matrix["highest_exposure_cell"] == "High_High"
