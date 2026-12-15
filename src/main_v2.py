@@ -25,7 +25,6 @@ from charts import generate_risk_charts, generate_ebitda_waterfall_chart
 from context import build_ebitda_context
 # cyber_charts and cyber_prompt_builder (sentient_cyber_pmo scenario) are not in the
 # repository; they are imported lazily where used so the other scenarios still run.
-from cyber_context_builder import build_cyber_context  # Stage 1: Fortune-500-grade context builder
 from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
 from faithfulness import UnfaithfulReportError, check_cx_report, check_cyber_report, check_weekly_report, find_config_value
 
@@ -4996,24 +4995,9 @@ def main(scenario: str = None):
             outputs.append(f"HTML: {html_path}")
 
     elif scenario == "sentient_cyber_pmo":
-        # Platinum Day 3 pipeline: structured cybersecurity context → cyber AI summarizer
-
-        # === STAGE 1: Fortune-500-Grade Context Builder ===
-        # New simplified approach: Pure data transformation (pandas only, no LLM)
-        # Loads CSVs → Computes KPIs → Returns structured dict
-        # This is a cleaner, focused alternative to the comprehensive build_cyber_risk_program_context()
-
-        # Option A: Use new Stage 1 builder (recommended for future scenarios)
-        # cyber_context = build_cyber_context(config, scenario)
-
-        # Option B: Use existing comprehensive builder (current production path)
-        # build_cyber_risk_program_context() already:
-        #   - Loads 11 CSV files into DataFrames
-        #   - Computes cyber KPIs (compute_cyber_kpis)
-        #   - Builds risk matrix and stakeholder quadrants
-        #   - Computes EBITDA impact (compute_cyber_ebitda)
-        #   - Generates all 9 charts (generate_all_cyber_charts)
-        #   - Returns complete structured context
+        # Cyber pipeline: build_cyber_risk_program_context() loads the 11 CSV files,
+        # computes the KPIs, risk matrix, stakeholder quadrants and EBITDA model,
+        # and generates the charts.
         cyber_context = build_cyber_risk_program_context(config, scenario)
 
         # Charts are already generated and in cyber_context["chart_paths"]

@@ -61,7 +61,7 @@ python src/main_v2.py --scenario sentient_cyber_pmo
 
 Each writes a dated `.md` and `.html` report to `output/`, and the two risk scenarios add their charts under `output/charts/`. The main script checks for a key before doing anything, but the context and chart stages never use it. Any non-empty value gets through those stages and the run then stops at the API call. The committed sample charts were produced that way.
 
-`demo_stage1_context_builder.py` runs an older cyber context builder (`src/cyber_context_builder.py`) that the pipeline does not use. It needs no key and writes no files, but it reads the column names the sample files do not have, so several of its figures are wrong (for example 7 critical incidents where the file has 2, and $0.0M exposure). Treat it as a record of an earlier design, not a source of figures. `src/main.py` is the original single-source version and summarizes only the meeting notes file.
+`src/main.py` is the original single-source version and summarizes only the meeting notes file.
 
 A GitHub Actions workflow regenerates the default report on every push to `main` and publishes the HTML to GitHub Pages when an `ANTHROPIC_API_KEY` repository secret is configured. Without the secret it publishes a placeholder page. With the secret, a failed report run fails the workflow instead of publishing. Setup notes are in `.github/PAGES_SETUP.md`.
 
@@ -121,8 +121,8 @@ src/main.py                 single-source original
 src/ingestors/              file readers, one per source type
 src/context/                EBITDA waterfall context builder (CX scenario)
 src/charts/                 chart generators (CX scenario)
-src/cyber_context_builder.py, src/cyber_charts.py, src/cyber_prompt_builder.py,
-src/cyber_schema.py         context, charts, prompt, and column adapter for the cyber scenario
+src/cyber_charts.py, src/cyber_prompt_builder.py,
+src/cyber_schema.py         charts, prompt, and column adapter for the cyber scenario
 src/faithfulness.py         checks every model-written report against its inputs
 templates/                  HTML report template
 tests/                      test suite (no model calls)
