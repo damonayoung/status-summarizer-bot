@@ -5,7 +5,21 @@ Builds a deterministic EBITDA waterfall view from risk exposure data.
 Does NOT call LLMs - uses straightforward calculations based on risk context.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict, Optional
+
+# Which risks feed which line of the waterfall. The risk cards on the page read
+# these too, so a card names the line its risk is actually counted in.
+COMPLIANCE_RISK_IDS = ["R1"]                 # GDPR/CCPA non-compliance
+OPERATIONAL_RISK_IDS = ["R2", "R3", "R4"]    # latency, misrouting, escalation gaps
+
+
+def ebitda_line_for_risk(risk_id: str) -> Optional[str]:
+    """The waterfall line a risk's exposure is counted in, or None if it feeds none."""
+    if risk_id in COMPLIANCE_RISK_IDS:
+        return "Compliance penalties"
+    if risk_id in OPERATIONAL_RISK_IDS:
+        return "OpEx inefficiency"
+    return None
 
 
 def build_ebitda_context(risk_context: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, Any]:
@@ -85,7 +99,7 @@ def build_ebitda_context(risk_context: Dict[str, Any], config: Dict[str, Any]) -
     # 2. Compliance Penalties
     # Assumption: Extract compliance-related risks and use their exposure
     # Multiply by risk factor (e.g., 0.3 = 30% likelihood of full penalty)
-    compliance_risk_ids = ["R1"]  # GDPR/CCPA non-compliance
+    compliance_risk_ids = COMPLIANCE_RISK_IDS
     compliance_penalties = 0.0
 
     for risk in risks:
@@ -102,7 +116,7 @@ def build_ebitda_context(risk_context: Dict[str, Any], config: Dict[str, Any]) -
     # 3. OpEx Inefficiency
     # Assumption: Manual interventions due to bot failures increase operational costs
     # Estimate based on operational risk exposures (latency, misrouting, escalation gaps)
-    operational_risk_ids = ["R2", "R3", "R4"]  # Latency, misrouting, escalation gaps
+    operational_risk_ids = OPERATIONAL_RISK_IDS
     opex_inefficiency = 0.0
 
     for risk in risks:

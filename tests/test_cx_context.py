@@ -52,3 +52,9 @@ def test_prompt_tells_the_model_to_use_the_impact_field(main_v2, cx_context, con
     prompt = main_v2._build_platinum_risk_prompt(cx_context, config, "sentient_cx_risk_radar")
     assert "Do not derive impact from `severity`" in prompt
     assert '"impact"' in prompt
+
+
+def test_prompt_requires_inferred_links_to_be_labelled(main_v2, cx_context, config):
+    prompt = main_v2._build_platinum_risk_prompt(cx_context, config, "sentient_cx_risk_radar")
+    assert "LABEL EVERY INFERRED LINK" in prompt
+    assert 'mark it "(inferred)"' in prompt
