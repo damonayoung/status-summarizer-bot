@@ -1,0 +1,93 @@
+"""What the cyber model is given: the data block in its prompt, checked against the files."""
+
+import contextlib
+import csv
+import io
+
+import pytest
+
+import faithfulness as f
+from conftest import SAMPLE_DATA
+
+CYBER = SAMPLE_DATA / "day3_cyber"
+
+
+def read(name):
+    with open(CYBER / name, newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
+
+
+@pytest.fixture(scope="module")
+def data(cyber_context, config):
+    from cyber_prompt_builder import build_data_driven_cyber_prompt
+    with contextlib.redirect_stdout(io.StringIO()):
+        prompt = build_data_driven_cyber_prompt(cyber_context, config, "sentient_cyber_pmo")
+    return f.prompt_data(prompt)
+
+
+def test_every_incident_is_given_with_its_date(data):
+    rows = read("security_incidents.csv")
+    given = data["incident_trends"]["incidents"]
+
+    assert len(given) == len(rows) == 12
+    assert {(i["incident_id"], i["date"]) for i in given} == {(r["IncidentID"], r["Date"]) for r in rows}
+    assert [i["date"] for i in given] == sorted(i["date"] for i in given)
+
+
+def test_slowest_to_resolve_is_the_true_maximum(data):
+    """A report once called INC-2025-005 (16.2h) the slowest; the model had seen only five incidents."""
+    rows = sorted(read("security_incidents.csv"), key=lambda r: float(r["MTTR_Hours"]), reverse=True)
+    slowest = data["incident_trends"]["slowest_to_resolve"]
+    assert [i["incident_id"] for i in slowest] == [r["IncidentID"] for r in rows[:3]]
+    assert slowest[0] == {"incident_id": "INC-2025-012", "severity": "Medium", "mttr_hours": 21.3}
+
+
+def test_weekly_incident_counts_are_given(data):
+    weekly = data["incident_trends"]["weekly_incidents"]
+    assert [w["detected"] for w in weekly] == [int(r["incidents_detected"]) for r in read("security_metrics.csv")]
+
+
+def test_exfiltration_is_listed_by_type_not_counted_from_an_empty_field(data):
+    trends = data["incident_trends"]
+    assert trends["exfiltration_attempts"] == ["INC-2025-003"]
+    assert trends["exfiltrated_volume_recorded"] is False
+    assert "data_exfiltration_incidents" not in trends
+
+
+def test_every_threat_is_given_with_its_mitre_technique(data):
+    """The builder used to read lowercase keys the file does not have, and passed an empty list."""
+    rows = read("threat_intel.csv")
+    threats = data["threat_intelligence"]
+    assert len(threats) == len(rows) == 8
+    assert [t["mitre_technique"] for t in threats] == [r["TTP"] for r in rows]
+    assert all(t["threat_actor"] for t in threats)
+
+
+def test_control_gaps_carry_audit_dates_and_the_files_description(data):
+    rows = {r["ControlID"]: r for r in read("security_controls.csv")}
+    for gap in data["control_gaps_by_domain"]["critical_control_gaps"]:
+        row = rows[gap["control_id"]]
+        assert gap["last_audit_date"] == row["LastAuditDate"]
+        assert gap["next_review_date"] == row["NextReviewDate"]
+        assert gap["gap_description"] == row["Notes"]
+        assert gap["coverage_pct"] == float(row["CoveragePercent"])
+
+
+def test_at_risk_controls_are_given(data):
+    expected = {r["ControlID"] for r in read("security_controls.csv") if r["Status"] == "At Risk"}
+    assert {c["control_id"] for c in data["control_gaps_by_domain"]["at_risk_controls"]} == expected
+
+
+def test_remediation_components_add_up_to_the_stated_total(data):
+    """They were rounded to one decimal each: 0.6 + 0.5 + 0.4 = 1.5 against a stated 1.6."""
+    finance = data["financial_exposure_breakdown"]
+    parts = finance["remediation_breakdown"]
+    assert parts["task_completion_cost_millions"] == 0.45
+    assert round(sum(parts.values()), 1) == finance["remediation_investment_millions"] == 1.6
+
+
+def test_weekly_trend_states_its_span(data):
+    debt = data["security_debt"]
+    assert len(debt["weekly_trend"]) == 8
+    assert debt["weekly_trend_span_weeks"] == 7
+    assert (debt["weekly_trend_first_week"], debt["weekly_trend_last_week"]) == ("10/07/25", "11/25/25")

@@ -123,13 +123,13 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 ✅ GOOD: "MTTR: N hours" (cite current metric only)
 
 **YOU MUST HAVE BEFORE/AFTER DATA TO CLAIM A TREND**:
-✅ GOOD: "Security debt: <value> (Week 1) → <value> (Week 4) → <value> (Week 8) = +N% increase" (has trend data from security_debt.trend_last_8_weeks)
+✅ GOOD: "Security debt: <value> (Week 1) → <value> (Week 4) → <value> (Week 8) = +N% increase" (has trend data from security_debt.weekly_trend)
 ✅ GOOD: "MTTP degrading: N days (Week 1) → N days (Week 8)" (has before/after from trend data)
 ✅ GOOD: "Critical CVEs rising: <value> (<date>) → <value> (<date>)" (has historical comparison)
 
 **LOOK FOR TREND DATA IN**:
-- security_debt.trend_last_8_weeks (week-by-week security debt, MTTP, CVE counts, SLA breaches)
-- incident_trends (incidents by week/month with counts)
+- security_debt.weekly_trend (week-by-week security debt, MTTP, CVE counts, SLA breaches; weekly_trend_span_weeks gives the span)
+- incident_trends.weekly_incidents (incidents detected and resolved per week) and incident_trends.incidents (every incident, dated)
 - vulnerability_aging_stats (historical aging data if available)
 - security_metrics_trend (last 4 weeks of metrics)
 
@@ -570,7 +570,7 @@ Before generating the report, verify:
 - ✅ Every financial figure includes dollar amount + source RiskID
 - ✅ Every metric includes actual number from data (not "high", but "52.3 days")
 - ✅ Every recommendation includes owner + target date
-- ✅ All trends cite actual before/after numbers from security_debt.trend_last_8_weeks
+- ✅ All trends cite actual before/after numbers from security_debt.weekly_trend
 
 **Executive Clarity**:
 - ✅ Executive Summary is 1 headline + 1 KPI row + 3 decisions, under 120 words
@@ -686,22 +686,42 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "mttr_by_severity": computed_kpis.get("incident_kpis", {}).get("mttr_by_severity", {}),
             "open_incidents": len([i for i in context.get("incidents", [])
                                    if str(i.get("status", "")).strip().lower() not in ("resolved", "closed")]),
-            "data_exfiltration_incidents": len([i for i in context.get("incidents", [])
-                                                if i.get("data_exfiltrated") not in ["No", ""]]),
-            "recent_critical_incidents": [
+            # The incident log has no column for data volume exfiltrated; list the
+            # attempts by type instead of counting a field that is always empty.
+            "exfiltration_attempts": [
+                i.get("incident_id") for i in context.get("incidents", [])
+                if "exfiltrat" in str(i.get("type", "")).lower()
+            ],
+            "exfiltrated_volume_recorded": False,
+            # Every incident in the log, oldest first.
+            "incidents": [
                 {
                     "incident_id": i.get("incident_id"),
+                    "date": i.get("date"),
                     "type": i.get("type"),
                     "severity": i.get("severity"),
                     "status": i.get("status"),
                     "system": i.get("affected_system") or i.get("system"),
+                    "root_cause": i.get("root_cause"),
                     "time_to_detect_hours": i.get("time_to_detect_hours"),
-                    "mttr_hours": i.get("mttr_hours"),
-                    "data_exfiltrated": i.get("data_exfiltrated")
+                    "mttr_hours": i.get("mttr_hours")
                 }
-                for i in context.get("incidents", [])
-                if i.get("severity") in ["Critical", "High"]
-            ][:5]
+                for i in sorted(context.get("incidents", []), key=lambda x: str(x.get("date") or ""))
+            ],
+            "slowest_to_resolve": [
+                {"incident_id": i.get("incident_id"), "severity": i.get("severity"), "mttr_hours": i.get("mttr_hours")}
+                for i in sorted(context.get("incidents", []), key=lambda x: x.get("mttr_hours") or 0, reverse=True)[:3]
+            ],
+            # Weekly counts from the weekly metrics file, oldest first.
+            "weekly_incidents": [
+                {
+                    "week_start": m.get("week_start"),
+                    "detected": m.get("incidents_detected"),
+                    "resolved": m.get("incidents_resolved"),
+                    "mean_time_to_resolve_hours": m.get("mean_time_to_resolve_hours")
+                }
+                for m in context.get("security_metrics", [])
+            ]
         },
 
         # Vulnerability aging stats with SLA breaches
@@ -753,11 +773,28 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "status": c.get("status"),
                     "owner": c.get("owner"),
                     "maturity_score": c.get("maturity_score") if c.get("maturity_score") is not None else "not available",
-                    "gap_impact": c.get("gap_impact"),
-                    "remediation_plan": c.get("remediation_plan")
+                    "gap_description": c.get("notes") or "not recorded",
+                    "coverage_pct": c.get("coverage_pct") if c.get("coverage_pct") is not None else "not available",
+                    "last_audit_date": c.get("last_audit_date") or "not recorded",
+                    "next_review_date": c.get("next_review_date") or "not recorded",
+                    "remediation_plan": c.get("remediation_plan") or "not recorded"
                 }
                 for c in context.get("control_gaps", [])
-            ][:5]
+            ][:5],
+            "at_risk_controls": [
+                {
+                    "control_id": c.get("control_id"),
+                    "cissp_domain": c.get("cissp_domain"),
+                    "control_name": c.get("control_name"),
+                    "owner": c.get("owner"),
+                    "gap_description": c.get("notes") or "not recorded",
+                    "coverage_pct": c.get("coverage_pct") if c.get("coverage_pct") is not None else "not available",
+                    "last_audit_date": c.get("last_audit_date") or "not recorded",
+                    "next_review_date": c.get("next_review_date") or "not recorded"
+                }
+                for c in context.get("controls", [])
+                if str(c.get("status", "")).strip().lower() == "at risk"
+            ]
         },
 
         # Compliance score
@@ -837,19 +874,22 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             ]
         },
 
-        # Threat intelligence spikes
-        "threat_intelligence_spikes": [
+        # Threat intelligence: every entry in the threat-intel file
+        "threat_intelligence": [
             {
-                "threat_id": t.get("id"),
-                "threat_actor": t.get("actor"),
-                "campaign": t.get("campaign"),
-                "severity": t.get("severity"),
-                "ttps": t.get("ttps"),
-                "related_cves": t.get("related_cves")
+                "threat_id": t.get("ThreatID") or t.get("id"),
+                "threat_actor": t.get("ThreatActor") or t.get("actor"),
+                "campaign": t.get("Campaign") or t.get("campaign"),
+                "first_seen": t.get("FirstSeen"),
+                "last_seen": t.get("LastSeen"),
+                "mitre_technique": t.get("TTP") or t.get("ttps"),
+                "severity": t.get("Severity") or t.get("severity"),
+                "active_exploit": t.get("ActiveExploit"),
+                "mitigation_status": t.get("MitigationStatus"),
+                "notes": t.get("Notes")
             }
             for t in context.get("threat_intel", [])
-            if t.get("severity") in ["Critical", "High"]
-        ][:5],
+        ],
 
         # Financial exposure breakdown with RiskID attribution (ENHANCED with 6-component EBITDA)
         "financial_exposure_breakdown": {
@@ -859,6 +899,11 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "downtime_cost_millions": ebitda_waterfall.get("downtime_cost_millions", 0),
             "fraud_risk_millions": ebitda_waterfall.get("fraud_risk_millions", 0),
             "opex_drag_millions": ebitda_waterfall.get("opex_drag_millions", 0),
+            "opex_drag_note": (
+                "opex_drag is the risk register's operational cost plus an assumed "
+                "per-incident response cost by severity; operational_drag below is the "
+                "risk register's operational cost alone"
+            ),
             "remediation_investment_millions": ebitda_waterfall.get("remediation_investment_millions", 0),
             "residual_risk_millions": ebitda_waterfall.get("residual_risk_millions", 0),
             "total_ebitda_impact_millions": ebitda_waterfall.get("total_impact_millions", 0),
@@ -897,7 +942,10 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                 "overdue_tasks": security_debt.get("overdue_tasks", 0),
                 "control_gaps": security_debt.get("control_gaps", 0)
             },
-            "trend_last_8_weeks": [
+            "weekly_trend_first_week": (context.get("security_metrics") or [{}])[0].get("week_start"),
+            "weekly_trend_last_week": (context.get("security_metrics") or [{}])[-1].get("week_start"),
+            "weekly_trend_span_weeks": max(len(context.get("security_metrics", [])) - 1, 0),
+            "weekly_trend": [
                 {
                     "week_start": m.get("week_start"),
                     "security_debt_count": m.get("security_debt_count"),

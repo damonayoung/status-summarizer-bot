@@ -1960,9 +1960,9 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
 
         # Breakdown for drill-down
         "remediation_breakdown": {
-            "control_gaps_cost_millions": round(control_gap_cost, 1),
-            "vuln_remediation_cost_millions": round(vuln_remediation_cost, 1),
-            "task_completion_cost_millions": round(task_completion_cost, 1)
+            "control_gaps_cost_millions": round(control_gap_cost, 2),
+            "vuln_remediation_cost_millions": round(vuln_remediation_cost, 2),
+            "task_completion_cost_millions": round(task_completion_cost, 2)
         },
 
         # Metadata
@@ -2742,6 +2742,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "type": incident_row.get("Type", ""),
             "severity": severity,
             "system": incident_row.get("System", ""),
+            "date": incident_row.get("Date", "") or incident_row.get("DetectedAt", ""),
             "detected_at": incident_row.get("DetectedAt", ""),
             "resolved_at": incident_row.get("ResolvedAt", ""),
             "mttr_hours": mttr_hours,
@@ -2809,6 +2810,9 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "maturity_label": maturity_label,
             "status": control_row.get("Status", ""),
             "last_audit_date": control_row.get("LastAuditDate", ""),
+            "next_review_date": control_row.get("NextReviewDate", ""),
+            "coverage_pct": safe_float(control_row.get("CoveragePercent"), None),
+            "notes": control_row.get("Notes", ""),
             "owner": control_row.get("Owner", ""),
             "gap_flag": gap_flag,
             "remediation_plan": control_row.get("RemediationPlan", "")
