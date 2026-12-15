@@ -2092,6 +2092,10 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
             if "Severity" in vuln_df.columns and "DaysOpen" in vuln_df.columns:
                 critical_old = vuln_df[(vuln_df["Severity"] == "Critical") & (vuln_df["DaysOpen"] > 30)]
                 kpis["vulnerability_kpis"]["critical_over_30days"] = len(critical_old)
+                # High findings with DaysOpen > 60. The prompt reported this as 0 for
+                # a long time because it was never computed and defaulted to 0.
+                high_old = vuln_df[(vuln_df["Severity"] == "High") & (vuln_df["DaysOpen"] > 60)]
+                kpis["vulnerability_kpis"]["high_over_60days"] = len(high_old)
 
             # SLA breach rate
             if "SLAStatus" in vuln_df.columns:

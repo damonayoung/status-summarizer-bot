@@ -91,3 +91,11 @@ def test_weekly_trend_states_its_span(data):
     assert len(debt["weekly_trend"]) == 8
     assert debt["weekly_trend_span_weeks"] == 7
     assert (debt["weekly_trend_first_week"], debt["weekly_trend_last_week"]) == ("10/07/25", "11/25/25")
+
+
+def test_aging_counts_match_the_findings_file(data):
+    """high_over_60days was never computed and reached the model as 0; all five High findings are over 60 days."""
+    rows = read("vulnerability_findings.csv")
+    aging = data["vulnerability_aging_stats"]
+    assert aging["high_over_60days"] == sum(r["Severity"] == "High" and int(r["Age_Days"]) > 60 for r in rows) == 5
+    assert aging["critical_over_30days"] == sum(r["Severity"] == "Critical" and int(r["Age_Days"]) > 30 for r in rows) == 3

@@ -728,8 +728,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
         "vulnerability_aging_stats": {
             "total_vulnerabilities": len(context.get("vulnerabilities", [])),
             "by_severity": computed_kpis.get("vulnerability_kpis", {}).get("by_severity", {}),
-            "critical_over_30days": computed_kpis.get("vulnerability_kpis", {}).get("critical_over_30days", 0),
-            "high_over_60days": computed_kpis.get("vulnerability_kpis", {}).get("high_over_60days", 0),
+            "critical_over_30days": computed_kpis.get("vulnerability_kpis", {}).get("critical_over_30days", "not available"),
+            "high_over_60days": computed_kpis.get("vulnerability_kpis", {}).get("high_over_60days", "not available"),
             "sla_breach_rate_pct": computed_kpis.get("vulnerability_kpis", {}).get("sla_breach_rate_pct", 0),
             "sla_breaches_count": security_debt.get("sla_breaches", 0),
             "avg_days_open": computed_kpis.get("vulnerability_kpis", {}).get("avg_days_open", 0),
