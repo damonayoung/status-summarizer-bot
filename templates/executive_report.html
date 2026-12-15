@@ -3534,7 +3534,7 @@
             ${{ "%.1f"|format(total_exposure_millions) }}M
           {% endif %}
         </div>
-        <div class="kpi-caption">Revenue + regulatory at risk</div>
+        <div class="kpi-caption">Sum of recorded exposure across the risk register</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Critical Risks</div>
@@ -3550,7 +3550,7 @@
       <div class="chart-grid">
         {% if complaints_escalations_chart %}
         <div class="chart-card">
-          <h3>Escalations: 7-Day Trend</h3>
+          <h3>Complaints &amp; Escalations by Week</h3>
           <img src="{{ complaints_escalations_chart }}" alt="Complaints and Escalations" />
         </div>
         {% endif %}
@@ -3630,7 +3630,7 @@
           {% if exec_situation %}<p><strong>Situation:</strong> {{ exec_situation }}</p>{% endif %}
           {% if exec_why_matters %}<p><strong>Why it matters:</strong> {{ exec_why_matters }}</p>{% endif %}
           {% if exec_now %}<p><strong>Now:</strong> {{ exec_now }}</p>{% endif %}
-          {% if exec_next_7 %}<p><strong>Next 7 days:</strong> {{ exec_next_7 }}</p>{% endif %}
+          {% if exec_next_7 %}<p><strong>Nearest target date:</strong> {{ exec_next_7 }}</p>{% endif %}
         </div>
         {% if exec_top5 %}
         <div class="exec-summary-top5">
@@ -3803,7 +3803,7 @@
           <img src="{{ sentiment_trend_chart }}" alt="CX Sentiment Trend" />
           <p class="chart-interpretation">
             {% if sentiment_index_baseline and sentiment_index_current and sentiment_drop_pct %}
-              Sentiment has declined from {{ sentiment_index_baseline|int }} to {{ sentiment_index_current|int }} ({{ sentiment_drop_pct }}%), with deterioration driven by automation incidents and response quality issues.
+              Sentiment has declined from {{ sentiment_index_baseline|int }} to {{ sentiment_index_current|int }} ({{ sentiment_drop_pct }}%).
             {% else %}
               Sentiment trend shows progressive decline over the measurement period, correlating with increased escalation volume.
             {% endif %}
@@ -3953,9 +3953,10 @@
       </p>
     </section>
 
-    <!-- 7-Day Execution Timeline -->
+    <!-- Mitigation targets by date -->
     <section class="timeline-section">
-      <h2 class="section-title">7-Day Execution Timeline</h2>
+      <h2 class="section-title">Mitigation Targets by Date</h2>
+      <p class="muted" style="margin:0 0 12px 0;">Each risk's plan, owner and target date as recorded in the risk register, earliest first. The Markdown report carries the model's day-by-day action plan.</p>
       <div class="timeline">
         {% for phase in timeline_phases %}
         <div class="timeline-item">
@@ -3966,7 +3967,7 @@
             </div>
             <div class="timeline-status">
               <span class="badge
-                {% if phase.status == 'At Risk' %}badge-danger{% elif phase.status == 'In Progress' %}badge-warning{% else %}badge-success{% endif %}">
+                {% if phase.status in ['At Risk', 'Critical'] %}badge-danger{% elif phase.status in ['In Progress', 'High'] %}badge-warning{% else %}badge-success{% endif %}">
                 {{ phase.status }}
               </span>
             </div>
@@ -4122,13 +4123,13 @@
         <div class="chart-panel chart-panel-visual-first">
           <div class="chart-panel-header">
             <h3 class="chart-panel-title">Threat & Incident Trends</h3>
-            <span class="chart-panel-tag">INCIDENT LOG</span>
+            <span class="chart-panel-tag">WEEKLY METRICS</span>
           </div>
           <!-- VISUAL FIRST: Chart before narrative -->
           <img src="{{ cyber_incident_trend }}" alt="Incident Trend Over Time" class="chart-panel-image-large" />
           <!-- NARRATIVE: Direct chart interpretation -->
           <div class="chart-panel-insights chart-visual-driven">
-                      <p class="chart-callout"><strong>The incident trend chart shows</strong> the {{ computed_kpis.incident_kpis.total_incidents }} incidents in the log over time.</p>
+                      <p class="chart-callout"><strong>The incident trend chart shows</strong> incidents detected and resolved each week in the weekly metrics file{% if weekly_incident_summary %}: {{ weekly_incident_summary.detected }} detected and {{ weekly_incident_summary.resolved }} resolved across {{ weekly_incident_summary.weeks }} weeks{% endif %}. The incident log is a separate file of {{ computed_kpis.incident_kpis.total_incidents }} records, and the two do not reconcile:</p>
           <ul>
             {% for sev, n in computed_kpis.incident_kpis.by_severity.items() %}
             <li><strong>{{ sev }}:</strong> {{ n }} incident{{ 's' if n != 1 else '' }}</li>
@@ -4265,10 +4266,12 @@
           </div>
           <div class="threat-card-body">
             <div class="threat-meta">
+              {% if threat.mitre_id %}
               <div class="meta-item">
                 <span class="meta-label">MITRE Technique</span>
                 <span class="mitre-badge">{{ threat.mitre_id }}</span>
               </div>
+              {% endif %}
               <div class="meta-item">
                 <span class="meta-label">Business System</span>
                 <span class="meta-value">{{ threat.system_impacted }}</span>
@@ -4326,7 +4329,7 @@
 
       <!-- Top Affected Asset Classes -->
       {% if asset_cards %}
-      <h3 style="font-size: 16px; font-weight: 600; margin: 32px 0 16px 0; color: var(--ink);">Top Affected Asset Classes</h3>
+      <h3 style="font-size: 16px; font-weight: 600; margin: 32px 0 16px 0; color: var(--ink);">Most Exposed Assets</h3>
       <div class="asset-cards-row">
         {% for asset in asset_cards %}
         <div class="asset-card">
@@ -4812,7 +4815,7 @@
             Advocates / Helpers
             <span class="quad-count">({{ stakeholder_quadrants.low_influence_supportive|length }})</span>
           </h3>
-          <div class="quad-label">Low Influence • Supportive</div>
+          <div class="quad-label">Medium or Low Influence • Supportive</div>
           <div class="stakeholder-cards">
             {% for s in stakeholder_quadrants.low_influence_supportive %}
             <div class="stakeholder-card">
@@ -4831,7 +4834,7 @@
             Observers / Detractors
             <span class="quad-count">({{ stakeholder_quadrants.low_influence_resistant|length }})</span>
           </h3>
-          <div class="quad-label">Low Influence • Resistant</div>
+          <div class="quad-label">Medium or Low Influence • Resistant</div>
           <div class="stakeholder-cards">
             {% for s in stakeholder_quadrants.low_influence_resistant %}
             <div class="stakeholder-card">
@@ -4992,21 +4995,6 @@
       <p class="decisions-intro">
         <strong>Roadmap:</strong> The recommendations and decisions for the next 30 days are written by the model and appear in the narrative above.
       </p>
-
-      <!-- Top 5 Recommendations (Numbered, Skimmable) -->
-      <div class="recommendations-section">
-        <h3 class="subsection-heading">🎯 Top 5 Recommendations</h3>
-        <div class="recommendations-intro-line">
-          To materially improve cyber posture over the next 30 days, we recommend:
-        </div>
-
-        <!-- The AI generates Section 8 with numbered recommendations that will be rendered in the content block -->
-        <!-- Format: [#]. **[Action]** | Owner: [Role] | Timeframe: [< X days] | Domain: [CISSP] | Addresses: [RiskID/Driver + $X.XM] -->
-        <div class="recommendations-list">
-          <!-- This will be populated from AI-generated markdown in the main content block -->
-          <!-- The recommendations are part of Section 8 of the narrative above -->
-        </div>
-      </div>
 
       <!-- Decisions Required (Compact, 3-Bullet Format) -->
       <div class="decisions-section">

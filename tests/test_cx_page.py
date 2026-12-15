@@ -64,3 +64,17 @@ def test_heat_map_chart_places_risks_by_impact_not_severity(main_v2, cx_context,
 def test_weekly_page_counts_note_sections_not_the_title(main_v2, config):
     tiles = {tile["label"]: tile for tile in main_v2._weekly_kpis(config)}
     assert tiles["Meeting notes"]["value"] == "8 sections"
+
+
+def test_timeline_lists_each_risk_from_the_register_in_date_order(dashboard):
+    phases = dashboard["timeline_phases"]
+    assert [phase["label"] for phase in phases] == [
+        "11/18/25", "11/22/25", "11/25/25", "11/28/25", "11/30/25", "12/05/25",
+    ]
+    first = phases[0]
+    assert first["status"] == "High"
+    assert first["actions"][0] == "R3 Bot misrouting high-value CX cases"
+    # The plan is given whole (it used to be cut at 100 characters) and nothing is added to it.
+    assert first["actions"][1].endswith("create clear fallback to live agents.")
+    assert first["actions"][2] == "Owner: Director of Customer Operations"
+    assert all(len(phase["actions"]) == 3 for phase in phases)
