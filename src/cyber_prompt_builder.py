@@ -143,7 +143,7 @@ The data records risks, controls, incidents, vulnerabilities and tasks separatel
 
 - A connection is stated only when a record names the other record or the same system, asset or account.
 - Sharing a domain, a theme or a plausible story is not a stated connection.
-- The tasks file's RelatedRiskID values (R1, R2, ...) do not match the risk register's IDs (SR-001, ...). Treat every task-to-risk link as inferred.
+- A task's RelatedRiskID is a stated link to that risk. A task with no RelatedRiskID has no recorded risk; any risk you attach to it is inferred.
 - Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred).
 
 ❌ BAD: "<control-id> gaps → <incident-id> → <asset> exposure" (reads as recorded fact)
@@ -907,7 +907,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "priority": t.get("priority") or "not recorded",
                     "owner": t.get("owner"),
                     "due_date": t.get("due_date"),
-                    "days_overdue": t.get("days_overdue")
+                    "days_overdue": t.get("days_overdue"),
+                    "related_risk_id": t.get("related_risk_id") or "not recorded"
                 }
                 for t in program_backlog.get("overdue_tasks", [])
             ][:5],

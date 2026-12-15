@@ -31,14 +31,14 @@ def data(prompt):
 
 def test_prompt_requires_inferred_links_to_be_labelled(prompt):
     assert "LABEL EVERY INFERRED LINK" in prompt
-    assert "Treat every task-to-risk link as inferred" in prompt
+    assert "any risk you attach to it is inferred" in prompt
 
 
 def test_every_incident_is_given_with_its_date(data):
     rows = read("security_incidents.csv")
     given = data["incident_trends"]["incidents"]
 
-    assert len(given) == len(rows) == 12
+    assert len(given) == len(rows) == 13
     assert {(i["incident_id"], i["date"]) for i in given} == {(r["IncidentID"], r["Date"]) for r in rows}
     assert [i["date"] for i in given] == sorted(i["date"] for i in given)
 

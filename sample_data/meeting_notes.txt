@@ -1,6 +1,6 @@
 # Weekly TPM Status Meeting - Week of Oct 21-25, 2025
 
-## Monday Stand-up (Oct 21)
+## Tuesday Stand-up (Oct 21)
 - Engineering team completed API v2.0 migration, deployed to staging
 - Database indexing improvements showing 40% query performance gains
 - Sarah (Backend Lead) flagged potential memory leak in user service - investigating

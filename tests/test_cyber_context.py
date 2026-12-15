@@ -54,10 +54,29 @@ def test_overdue_and_blocked_tasks(cyber_context):
     assert len(blocked) == 4
 
 
-def test_one_incident_is_still_open(cyber_context):
+def test_two_incidents_are_still_open(cyber_context):
     incident_kpis = cyber_context["computed_kpis"]["incident_kpis"]
-    assert incident_kpis["total_incidents"] == 12
-    assert incident_kpis["open_incident_ids"] == ["INC-2025-010"]
+    assert incident_kpis["total_incidents"] == 13
+    assert incident_kpis["open_incident_ids"] == ["INC-2025-010", "INC-2025-013"]
+
+
+def test_every_incident_cited_by_another_file_is_in_the_log():
+    """Threat intel and the exec updates used to cite an incident the log did not hold."""
+    import re
+
+    logged = {row["IncidentID"] for row in read("security_incidents.csv")}
+    cited = set()
+    for name in ("threat_intel.csv", "security_exec_updates.csv"):
+        for row in read(name):
+            cited |= set(re.findall(r"INC-\d{4}-\d+", " ".join(row.values())))
+    assert cited and cited <= logged
+
+
+def test_every_task_points_at_a_risk_on_the_register_or_at_none():
+    risks = {row["RiskID"] for row in read("security_risk_register.csv")}
+    links = [row["RelatedRiskID"] for row in read("security_program_tasks.csv")]
+    assert all(link == "" or link in risks for link in links)
+    assert sum(1 for link in links if link) == 10
 
 
 def test_gross_exposure_is_the_sum_of_the_financials_file(cyber_context):
@@ -67,7 +86,7 @@ def test_gross_exposure_is_the_sum_of_the_financials_file(cyber_context):
 
 def test_modeled_total_impact(cyber_context):
     components = cyber_context["ebitda_impact_components"]
-    assert round(float(components["total_impact_millions"]), 1) == 26.3
+    assert round(float(components["total_impact_millions"]), 1) == 26.6
     assert round(float(components["baseline_ebitda_millions"]) - float(components["total_impact_millions"]), 1) == \
         round(float(components["risk_adjusted_ebitda_millions"]), 1)
 
@@ -101,7 +120,7 @@ def test_waterfall_components_step_down_to_the_final_figure(cyber_context):
         level += component["value"]
 
     assert "Reputational Impact" in labels and "Fraud Risk" not in labels
-    assert round(level, 1) == round(components[-1]["value"], 1) == 73.7
+    assert round(level, 1) == round(components[-1]["value"], 1) == 73.4
 
 
 def test_mttr_is_averaged_over_resolved_incidents_only(cyber_context):
