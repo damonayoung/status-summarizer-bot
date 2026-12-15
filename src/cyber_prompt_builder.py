@@ -144,7 +144,7 @@ The data records risks, controls, incidents, vulnerabilities and tasks separatel
 - A connection is stated only when a record names the other record or the same system, asset or account.
 - Sharing a domain, a theme or a plausible story is not a stated connection.
 - A task's RelatedRiskID is a stated link to that risk. A task with no RelatedRiskID has no recorded risk; any risk you attach to it is inferred.
-- Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred).
+- Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred). The same applies to a domain's total (for example "Network $0.9M"): attaching it to a task or control is a link, and it needs (inferred) unless a record states it.
 - A finding's `exploit_available` means a public exploit exists. The data does not say it has been used against these assets. Write "exploit available", never "exploited", "actively exploited" or "in the wild". Only threat_intel's `active_exploit` describes exploitation, and only for that threat.
 
 ❌ BAD: "<control-id> gaps → <incident-id> → <asset> exposure" (reads as recorded fact)
@@ -481,7 +481,7 @@ Each with: Decision → Owner → When → What risk/domain
 
 **90-Day Scenarios** (2 bullets - one line each):
 - "**Do nothing**: [Outcome + escalated $ amount]"
-- "**Controllable**: $X.XM ([X]%) via [max 2 actions]"
+- "**Controllable**: $X.XM ([X]%) via [every part of `remediation_breakdown`, each with its amount]". The parts you list must add up to the total you give; do not drop one.
 
 **CRITICAL**: 100 words MAX. Each bullet = ONE LINE. No verbose explanations.
 
