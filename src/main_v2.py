@@ -21,7 +21,7 @@ from ingestors.slack_ingestor import SlackIngestor
 from ingestors.notes_ingestor import NotesIngestor
 from ingestors.csv_ingestor import CSVIngestor
 from charts import generate_risk_charts, generate_ebitda_waterfall_chart
-from context import build_ebitda_context
+from context import build_ebitda_context, ebitda_line_for_risk
 # cyber_charts and cyber_prompt_builder (sentient_cyber_pmo scenario) are not in the
 # repository; they are imported lazily where used so the other scenarios still run.
 from cyber_schema import normalize_cyber_source, CLOSED_VULN_STATUSES, RESOLVED_INCIDENT_STATUSES
@@ -340,6 +340,8 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
                 "target_date": r.get("TargetDate", "TBD"),
                 "status": r.get("Status", "At Risk") if "Status" in r else "At Risk",
                 "plan_summary": r.get("Plan", "Stabilize CX flows and implement controls."),
+                # The waterfall line this risk is counted in (None: it feeds no line).
+                "ebitda_line": ebitda_line_for_risk(r.get("RiskID", "")),
             })
 
     # Exposure shares by impact row, for the sidebar. Computed from the exact
@@ -3024,6 +3026,14 @@ Your task is to generate a consulting-grade executive risk assessment report fro
 
 Your output must start immediately with the first heading and contain only markdown text.
 
+## LABEL EVERY INFERRED LINK
+
+The sources record risks, tickets, tasks, deals, messages and meetings separately and rarely say how they connect. When you connect two of them (a deal to a risk, a ticket to a risk, a person's approval to a decision, a cause to an effect) and no record states that connection, mark it "(inferred)" in the same sentence.
+
+- A connection is stated only when a record names the other record, risk, person or system.
+- Sharing a theme or a plausible story is not a stated connection.
+- Judgements about pace or cause ("rising faster than", "is driving", "no mitigation has been deployed") need "(inferred)" unless a record says so.
+
 ---
 
 ## REQUIRED STRUCTURE: 7 LEVEL-1 HEADINGS (EXACT ORDER)
@@ -3462,8 +3472,12 @@ def enforce_cx_faithfulness(summary: str, risk_context: Dict[str, Any], config: 
         return []
 
     prompt = _build_platinum_risk_prompt(risk_context, config, scenario)
-    baseline = find_config_value(config.get("scenarios", {}).get(scenario, {}), "baseline_index")
-    problems = check_cx_report(summary, risk_context, prompt, sentiment_baseline=baseline)
+    scenario_config = config.get("scenarios", {}).get(scenario, {})
+    baseline = find_config_value(scenario_config, "baseline_index")
+    thresholds = [find_config_value(scenario_config, key) for key in ("critical_exposure", "high_exposure", "medium_exposure")]
+    thresholds_m = [float(value) / 1_000_000 for value in thresholds if value is not None]
+    problems = check_cx_report(summary, risk_context, prompt, sentiment_baseline=baseline,
+                               exposure_thresholds_m=thresholds_m)
     return _act_on_faithfulness(problems, summary, config, scenario, output_dir,
                                 "figure, record ID and heat-map cell")
 

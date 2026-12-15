@@ -78,3 +78,37 @@ def test_timeline_lists_each_risk_from_the_register_in_date_order(dashboard):
     assert first["actions"][1].endswith("create clear fallback to live agents.")
     assert first["actions"][2] == "Owner: Director of Customer Operations"
     assert all(len(phase["actions"]) == 3 for phase in phases)
+
+
+def test_risk_cards_name_the_waterfall_line_each_risk_is_counted_in(dashboard):
+    """The cards once said 'Revenue leakage' for R2 and R3 by position; the model counts them in OpEx."""
+    lines = {risk["id"]: risk["ebitda_line"] for risk in dashboard["top_risks"]}
+    assert lines["R1"] == "Compliance penalties"
+    assert lines["R2"] == "OpEx inefficiency"
+    assert lines["R3"] == "OpEx inefficiency"
+
+    from context import ebitda_line_for_risk
+    assert ebitda_line_for_risk("R5") is None     # R5 feeds no line of the waterfall
+
+
+def test_rendered_cx_page_wording(main_v2, config, cx_context, tmp_path):
+    import copy
+
+    from context import build_ebitda_context
+
+    risk_context = dict(cx_context)
+    risk_context["ebitda"] = build_ebitda_context(risk_context, config)
+    cfg = copy.deepcopy(config)
+    cfg["scenarios"]["sentient_cx_risk_radar"]["output"]["formats"]["html"]["path"] = str(tmp_path)
+    with contextlib.redirect_stdout(io.StringIO()):
+        path = main_v2.write_html_output("# Executive Summary\n\n- placeholder", cfg, "sentient_cx_risk_radar",
+                                         risk_context=risk_context)
+    page = open(path, encoding="utf-8").read()
+
+    assert "Revenue leakage</div>" not in page
+    assert page.count("Counted in the EBITDA waterfall under: OpEx inefficiency") == 2   # R2 and R3
+    assert "Counted in the EBITDA waterfall under: Compliance penalties" in page          # R1
+    assert "darker cells" not in page
+    assert "revenue and penalty exposure" not in page
+    assert "rated Critical in the risk register" in page
+    assert "High severity, urgent mitigation required" not in page

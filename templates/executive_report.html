@@ -3539,7 +3539,7 @@
       <div class="kpi-card">
         <div class="kpi-label">Critical Risks</div>
         <div class="kpi-value">{{ critical_risks_count }}</div>
-        <div class="kpi-caption">High severity, urgent mitigation required</div>
+        <div class="kpi-caption">rated Critical in the risk register</div>
       </div>
     </section>
 
@@ -3738,7 +3738,7 @@
           </table>
 
           <p class="heatmap-footnote">
-            Exposure values based on current CX risk register; <strong>darker cells indicate higher financial exposure and risk count.</strong>
+            Each cell sums the recorded exposure of the risks at that impact and likelihood. Cell colour marks the likelihood level, not the amount.
           </p>
         </div>
 
@@ -3889,12 +3889,10 @@
               ~{{ risk.exposure_share }}% of total mapped exposure
             </div>
             {% endif %}
-            {% if loop.index == 1 %}
-            <div class="risk-ebitda-driver">EBITDA impact driver: Compliance penalties</div>
-            {% elif loop.index == 2 %}
-            <div class="risk-ebitda-driver">EBITDA impact driver: Revenue leakage</div>
-            {% elif loop.index == 3 %}
-            <div class="risk-ebitda-driver">EBITDA impact driver: Revenue leakage</div>
+            {% if risk.ebitda_line %}
+            <div class="risk-ebitda-driver">Counted in the EBITDA waterfall under: {{ risk.ebitda_line }}</div>
+            {% else %}
+            <div class="risk-ebitda-driver">Not counted in any EBITDA waterfall line</div>
             {% endif %}
 
             <dl class="risk-meta">
@@ -3996,7 +3994,7 @@
             <li><strong>Sentiment:</strong> index {{ sentiment_index_current|int }} against a baseline of {{ sentiment_index_baseline|int }} ({{ sentiment_drop_pct }}%).</li>
             <li><strong>Escalations:</strong> {{ escalations_current }} in the latest week ({{ escalations_delta_text }}).</li>
             {% if top_risks %}<li><strong>Largest exposure:</strong> {{ top_risks[0].id }} {{ top_risks[0].title }} at ${{ top_risks[0].exposure_millions }}M ({{ top_risks[0].exposure_share }}% of mapped exposure).</li>{% endif %}
-            <li><strong>Financial impact:</strong> Combined CX risks represent ${{ total_exposure_millions }}M in potential revenue and penalty exposure.</li>
+            <li><strong>Financial impact:</strong> The risk register records ${{ total_exposure_millions }}M of exposure across all risks, one figure per risk.</li>
             <li><strong>Automation gains:</strong> the EBITDA model credits +${{ ebitda.automation_gains }}M of automation gains against the modeled drags.</li>
           </ul>
         </div>
