@@ -145,3 +145,20 @@ def test_risk_matrix_counts_every_risk(data):
     assert matrix["total_risks_mapped"] == len(register) == 8
     assert placed == register
     assert matrix["highest_exposure_cell"] == "High_High"
+
+
+def test_findings_are_described_as_having_an_exploit_available_not_as_exploited(data, prompt):
+    """The findings file's ExploitAvailable column was once passed on as 'exploit_in_wild'."""
+    import json
+
+    vulns = data["vulnerability_aging_stats"]
+    expected = sum(r["ExploitAvailable"] == "Yes" for r in read("vulnerability_findings.csv"))
+    assert vulns["with_exploit_available"] == expected == 6
+    assert "in_wild" not in json.dumps(data)
+    assert 'never "exploited", "actively exploited" or "in the wild"' in prompt
+
+
+def test_task_005_has_no_recorded_risk(data):
+    tasks = {t["task_id"]: t for t in data["program_backlog_metrics"]["overdue_tasks"]}
+    assert tasks["TASK-005"]["related_risk_id"] == "not recorded"
+    assert tasks["TASK-010"]["related_risk_id"] == "SR-002"

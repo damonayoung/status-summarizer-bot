@@ -143,7 +143,7 @@ def generate_vulnerability_severity_chart(cyber_data: Dict[str, pd.DataFrame]) -
     Shows:
     - Count of vulnerabilities by severity
     - SLA breach indicators
-    - Exploits in wild indicators
+    - Public-exploit-available indicators
 
     Returns:
         str: path to saved chart

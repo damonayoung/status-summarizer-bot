@@ -76,7 +76,7 @@ def test_every_task_points_at_a_risk_on_the_register_or_at_none():
     risks = {row["RiskID"] for row in read("security_risk_register.csv")}
     links = [row["RelatedRiskID"] for row in read("security_program_tasks.csv")]
     assert all(link == "" or link in risks for link in links)
-    assert sum(1 for link in links if link) == 10
+    assert sum(1 for link in links if link) == 9
 
 
 def test_gross_exposure_is_the_sum_of_the_financials_file(cyber_context):

@@ -3,7 +3,7 @@ TASK-001,Cyber Resilience,Risk Reduction,Implement automated privileged access r
 TASK-002,Cloud Hardening,Configuration,Roll out baseline config templates for all S3-like storage buckets,Cloud SecOps Lead,In Progress,2025-08-15,2025-11-30,70,No,SR-003
 TASK-003,Fraud Detection Uplift,Analytics,Deploy new fraud models for digital banking login anomalies,SOC Manager,Not Started,2025-11-10,2026-02-28,0,No,
 TASK-004,Secure SDLC Expansion,Process,Integrate API scanning into CI/CD for all external-facing APIs,AppSec Manager,In Progress,2025-09-20,2025-12-31,45,Yes,SR-006
-TASK-005,Network Segmentation,Infrastructure,Segment legacy data center networks hosting payment systems,Network Engineering,In Progress,2025-07-01,2025-11-30,60,Yes,SR-005
+TASK-005,Network Segmentation,Infrastructure,Segment legacy data center networks hosting payment systems,Network Engineering,In Progress,2025-07-01,2025-11-30,60,Yes,
 TASK-006,DLP Enhancement,Data Protection,Expand DLP policies to wealth and M&A business units,Data Security Lead,Not Started,2025-11-01,2026-03-31,0,No,SR-002
 TASK-007,Vendor Reassessment,Third-Party Risk,Complete security reassessments for top 10 critical cloud vendors,TPRM Manager,In Progress,2025-09-10,2026-01-31,35,No,SR-004
 TASK-008,Risk Governance Uplift,Governance,Implement centralized risk acceptance and exception workflow,Risk Governance Director,Not Started,2025-10-15,2026-04-30,0,No,SR-008
