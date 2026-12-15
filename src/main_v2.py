@@ -407,115 +407,32 @@ def build_dashboard_context(config: Dict[str, Any], scenario: str) -> Dict[str, 
                 "actions": actions,
             })
     else:
-        # Generate timeline from risk register based on urgency and target dates
-        from datetime import datetime, timedelta
+        # One entry per risk, in target-date order, taken straight from the register.
+        def _cell(row, key):
+            val = row.get(key, "")
+            return "" if pd.isna(val) else str(val).strip()
 
-        # Get today's date
-        today = datetime.now()
-
-        # Categorize risks by urgency
-        immediate_risks = []  # Due within 7 days
-        near_term_risks = []  # Due within 30 days
-
+        dated = []
         if not risk_df.empty:
             for _, risk_row in risk_df.iterrows():
-                target_date_str = risk_row.get("TargetDate", "")
-                severity = risk_row.get("Severity", "")
-                title = risk_row.get("Title", "")
-                plan = risk_row.get("Plan", "")
+                raw = _cell(risk_row, "TargetDate")
+                when = pd.to_datetime(raw, format="%m/%d/%y", errors="coerce")
+                if pd.isna(when):
+                    when = pd.to_datetime(raw, errors="coerce")
+                dated.append((when, risk_row))
+        dated.sort(key=lambda pair: (pd.isna(pair[0]), pd.Timestamp.max if pd.isna(pair[0]) else pair[0]))
 
-                if target_date_str:
-                    try:
-                        # Parse date (assuming MM/DD/YY format)
-                        target_date = datetime.strptime(str(target_date_str), "%m/%d/%y")
-                        days_until = (target_date - today).days
-
-                        if days_until <= 7:
-                            immediate_risks.append({"title": title, "plan": plan, "severity": severity, "days": days_until})
-                        elif days_until <= 30:
-                            near_term_risks.append({"title": title, "plan": plan, "severity": severity, "days": days_until})
-                    except:
-                        pass
-
-        # Build timeline phases
-        if immediate_risks or near_term_risks:
-            # Phase 1: Days 1-2 (Immediate stabilization)
-            phase1_actions = []
-            critical_immediate = [r for r in immediate_risks if r["severity"] == "Critical"]
-            if critical_immediate:
-                for risk in critical_immediate[:2]:  # Top 2 critical
-                    phase1_actions.append(f"Emergency mitigation for: {risk['title']}")
-            else:
-                phase1_actions.append("Triage and assess all critical risks")
-                phase1_actions.append("Establish daily stand-ups with key stakeholders")
-
+        for when, risk_row in dated:
+            actions = [f"{_cell(risk_row, 'RiskID')} {_cell(risk_row, 'Title')}".strip()]
+            if _cell(risk_row, "Plan"):
+                actions.append(_cell(risk_row, "Plan"))
+            if _cell(risk_row, "Owner"):
+                actions.append(f"Owner: {_cell(risk_row, 'Owner')}")
             timeline_phases.append({
-                "label": "Days 1–2",
-                "status": "In Progress",
-                "actions": phase1_actions
+                "label": "No target date" if pd.isna(when) else when.strftime("%m/%d/%y"),
+                "status": _cell(risk_row, "Severity") or "Not rated",
+                "actions": actions,
             })
-
-            # Phase 2: Days 3-4 (Core mitigation)
-            phase2_actions = []
-            high_priority = [r for r in immediate_risks if r["severity"] in ["Critical", "High"]]
-            if high_priority:
-                for risk in high_priority[:3]:  # Top 3
-                    # Extract first sentence of plan
-                    plan_summary = risk['plan'].split('.')[0] if risk['plan'] else f"Mitigate {risk['title']}"
-                    phase2_actions.append(plan_summary[:100])
-            else:
-                phase2_actions.append("Deploy primary risk controls and guardrails")
-                phase2_actions.append("Review and update escalation procedures")
-
-            timeline_phases.append({
-                "label": "Days 3–4",
-                "status": "Planned",
-                "actions": phase2_actions
-            })
-
-            # Phase 3: Days 5-7 (Validation and scale)
-            phase3_actions = [
-                "Run end-to-end validation of CX flows and risk controls",
-                "Scale mitigations across all customer touchpoints",
-                "Prepare executive readout and next-phase roadmap"
-            ]
-
-            timeline_phases.append({
-                "label": "Days 5–7",
-                "status": "Planned",
-                "actions": phase3_actions
-            })
-        else:
-            # Fallback timeline if no date data
-            timeline_phases = [
-                {
-                    "label": "Days 1–2",
-                    "status": "In Progress",
-                    "actions": [
-                        "Assess all critical and high-severity risks",
-                        "Establish emergency response protocols",
-                        "Schedule stakeholder alignment meetings"
-                    ]
-                },
-                {
-                    "label": "Days 3–4",
-                    "status": "Planned",
-                    "actions": [
-                        "Deploy primary risk mitigations and controls",
-                        "Begin stakeholder engagement and communication plan",
-                        "Set up monitoring and early warning systems"
-                    ]
-                },
-                {
-                    "label": "Days 5–7",
-                    "status": "Planned",
-                    "actions": [
-                        "Validate mitigation effectiveness across CX flows",
-                        "Scale successful interventions",
-                        "Prepare comprehensive status report for leadership"
-                    ]
-                }
-            ]
 
     # --- 6) Assemble context dict ---
 
@@ -2473,6 +2390,13 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
         required_columns=["week_start"]
     )
     context["security_metrics"] = metrics_rows
+    # Totals behind the incident trend chart, which plots the weekly metrics file.
+    if not metrics_df.empty and {"incidents_detected", "incidents_resolved"} <= set(metrics_df.columns):
+        context["weekly_incident_summary"] = {
+            "weeks": int(len(metrics_df)),
+            "detected": int(pd.to_numeric(metrics_df["incidents_detected"], errors="coerce").fillna(0).sum()),
+            "resolved": int(pd.to_numeric(metrics_df["incidents_resolved"], errors="coerce").fillna(0).sum()),
+        }
 
     # Validate and convert numeric/date columns in metrics DataFrame
     if not metrics_df.empty:
@@ -2635,7 +2559,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
         threat_cards.append({
             "type": incident["type"],
             "severity": incident["severity"].lower(),
-            "mitre_id": mitre_id or "N/A",
+            "mitre_id": mitre_id,
             "time_to_detect": incident.get("time_to_detect_hours", 0),
             "time_to_contain": (
                 incident.get("time_to_resolve_hours", 0)
@@ -4102,7 +4026,7 @@ def _cx_computed_vars(dash: Dict[str, Any], risk_context: Optional[Dict[str, Any
     out["exec_now"] = exec_now + "."
     phases = dash.get("timeline_phases", []) or []
     if phases and phases[0].get("actions"):
-        out["exec_next_7"] = "; ".join(phases[0]["actions"])
+        out["exec_next_7"] = f"{phases[0]['actions'][0]}, target {phases[0]['label']}"
     top5 = []
     for r in top[:3]:
         top5.append(
