@@ -97,7 +97,9 @@ def generate_ebitda_waterfall_chart(ebitda_context: Dict[str, Any], output_path:
     # Create bars
     bars = ax.bar(
         range(len(categories)),
-        [abs(v) if i in [0, len(values) - 1] else abs(v) for i, v in enumerate(values)],
+        # Baseline and final stand on the axis; each change hangs from the running level,
+        # downward for a deduction and upward for a gain.
+        values,
         bottom=cumulative,
         color=colors,
         edgecolor='black',
@@ -134,7 +136,7 @@ def generate_ebitda_waterfall_chart(ebitda_context: Dict[str, Any], output_path:
             label_text = f"${abs(val):.1f}M"
         else:
             # Intermediate bars: show change with +/- sign
-            label_y = cumulative[i] + abs(val)
+            label_y = max(cumulative[i], cumulative[i] + val)
             if val >= 0:
                 label_text = f"+${val:.1f}M"
             else:

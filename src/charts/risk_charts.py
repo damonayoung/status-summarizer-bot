@@ -302,7 +302,7 @@ def _generate_risk_heatmap(risks: List[Dict[str, Any]], charts_dir: str) -> str:
     Generate 3x3 heat map of Impact vs Likelihood with risk counts and total exposure.
 
     Args:
-        risks: List of risk dicts with 'severity' (impact), 'likelihood', 'total_exposure'
+        risks: List of risk dicts with 'impact', 'likelihood', 'total_exposure'
         charts_dir: Directory to save chart
 
     Returns:
@@ -320,7 +320,9 @@ def _generate_risk_heatmap(risks: List[Dict[str, Any]], charts_dir: str) -> str:
 
     # Populate grid
     for risk in risks:
-        severity = risk.get('severity', 'Medium')
+        # The register records impact separately from severity; fall back to
+        # severity only when a risk has no impact level.
+        severity = risk.get('impact') or risk.get('severity', 'Medium')
         likelihood = risk.get('likelihood', 'Medium')
         exposure = float(risk.get('total_exposure', 0) or 0)
 

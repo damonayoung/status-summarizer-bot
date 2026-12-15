@@ -46,3 +46,21 @@ def test_stakeholders_are_grouped_by_the_influence_the_file_records(dashboard):
 def test_no_support_level_is_inferred(dashboard):
     assert dashboard["stakeholders_support_recorded"] is False
     assert dashboard["stakeholders_high_influence_low_support"] == []
+
+
+def test_heat_map_chart_places_risks_by_impact_not_severity(main_v2, cx_context, tmp_path):
+    """The chart used severity as impact, so it showed 2 risks in High/High where the register has 1."""
+    import csv
+    from charts import risk_charts
+    from conftest import SAMPLE_DATA
+
+    with open(SAMPLE_DATA / "day2_sentient_cx" / "risk_register_day2.csv", newline="", encoding="utf-8-sig") as handle:
+        register = {row["RiskID"]: row["ImpactLevel"] for row in csv.DictReader(handle)}
+    for risk in cx_context["risks"]:
+        assert risk["impact"] == register[risk["id"]]
+    assert risk_charts._generate_risk_heatmap(cx_context["risks"], str(tmp_path))
+
+
+def test_weekly_page_counts_note_sections_not_the_title(main_v2, config):
+    tiles = {tile["label"]: tile for tile in main_v2._weekly_kpis(config)}
+    assert tiles["Meeting notes"]["value"] == "8 sections"

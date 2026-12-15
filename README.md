@@ -20,7 +20,7 @@ Three sample scenarios run through the same engine. All data is synthetic and de
 
 1. **Weekly program status** (default). Meeting notes, a Jira export, and Slack threads for a platform engineering program. Produces the report only, no charts.
 2. **Sentient CX risk radar.** An AI customer-experience program. Eleven CSV exports covering delivery, sentiment, stakeholders, and risk exposure. Produces the report plus a sentiment trend, complaints and escalations, exposure by risk, an impact-versus-likelihood heat map, and an EBITDA waterfall.
-3. **Sentient Cyber PMO.** The same reporting applied to a security program: its own delivery signals are an incident log, a vulnerability backlog, control audit results, program tasks, compliance findings, and a financial exposure table. Produces the report plus incident trend, vulnerability severity, patch aging, exposure by domain, MTTR by severity, an incident funnel, and an EBITDA waterfall. Three further charts (control health, compliance score, domain maturity) are skipped because the sample files carry no maturity or per-framework scores.
+3. **Sentient Cyber PMO.** The same reporting applied to a security program: its own delivery signals are an incident log, a vulnerability backlog, control audit results, program tasks, compliance findings, and a financial exposure table. Produces the report plus incident trend, vulnerability severity, patch aging, exposure by domain, MTTR by severity, incidents by status, and an EBITDA waterfall. Three further charts (control health, compliance score, domain maturity) are skipped because the sample files carry no maturity or per-framework scores.
 
 ## Sample output
 

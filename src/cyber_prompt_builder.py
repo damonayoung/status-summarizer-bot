@@ -735,7 +735,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                 "High": len([i for i in context.get("incidents", []) if i.get("severity") == "High"]),
                 "Medium": len([i for i in context.get("incidents", []) if i.get("severity") == "Medium"])
             },
-            "avg_mttr_hours": computed_kpis.get("incident_kpis", {}).get("mttr_hours", 0),
+            "avg_mttr_hours": computed_kpis.get("incident_kpis", {}).get("mttr_hours", "not available"),
+            "mttr_basis": computed_kpis.get("incident_kpis", {}).get("mttr_basis", "resolved incidents"),
             "mttr_by_severity": computed_kpis.get("incident_kpis", {}).get("mttr_by_severity", {}),
             "open_incidents": len([i for i in context.get("incidents", [])
                                    if str(i.get("status", "")).strip().lower() not in ("resolved", "closed")]),
@@ -757,7 +758,11 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "system": i.get("affected_system") or i.get("system"),
                     "root_cause": i.get("root_cause"),
                     "time_to_detect_hours": i.get("time_to_detect_hours"),
-                    "mttr_hours": i.get("mttr_hours")
+                    "mttr_hours": (
+                        i.get("mttr_hours")
+                        if str(i.get("status", "")).strip().lower() in ("resolved", "closed")
+                        else "not resolved yet"
+                    )
                 }
                 for i in sorted(context.get("incidents", []), key=lambda x: str(x.get("date") or ""))
             ],
@@ -925,6 +930,10 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                 }
                 for sh in context.get("stakeholder_quadrants", {}).get("high_influence_resistant", [])
             ],
+            "neutral": [
+                {"name": sh.get("name"), "role": sh.get("role"), "influence": sh.get("influence")}
+                for sh in context.get("stakeholder_quadrants", {}).get("neutral", [])
+            ],
             "champions": [
                 {
                     "name": sh.get("name"),
@@ -958,7 +967,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "baseline_ebitda_millions": ebitda_waterfall.get("baseline_ebitda_millions", 100),
             "regulatory_penalties_millions": ebitda_waterfall.get("regulatory_penalties_millions", 0),
             "downtime_cost_millions": ebitda_waterfall.get("downtime_cost_millions", 0),
-            "fraud_risk_millions": ebitda_waterfall.get("fraud_risk_millions", 0),
+            "reputational_impact_millions": ebitda_waterfall.get("reputational_impact_millions", 0),
             "opex_drag_millions": ebitda_waterfall.get("opex_drag_millions", 0),
             "opex_drag_note": (
                 "opex_drag is the risk register's operational cost plus an assumed "
@@ -988,7 +997,6 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "revenue_risk_millions": ebitda_impact.get("revenue_risk_millions", 0),
             "compliance_penalties_millions": ebitda_impact.get("compliance_penalties_millions", 0),
             "operational_drag_millions": ebitda_impact.get("operational_drag_millions", 0),
-            "reputational_impact_millions": ebitda_impact.get("reputational_impact_millions", 0),
             "risk_attribution_by_domain": ebitda_impact.get("risk_attribution", {})
         },
 

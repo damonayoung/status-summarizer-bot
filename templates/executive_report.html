@@ -4281,7 +4281,7 @@
               </div>
               <div class="metric-box">
                 <span class="metric-label">Time to Resolve</span>
-                <span class="metric-value">{{ threat.time_to_contain }}h</span>
+                <span class="metric-value">{% if threat.time_to_contain is none %}Open{% else %}{{ threat.time_to_contain }}h{% endif %}</span>
               </div>
             </div>
             <p class="threat-description">{{ threat.description[:120] }}...</p>
@@ -4389,7 +4389,7 @@
           {% set bars = [
             {'l': 'regulatory penalties', 'v': ebitda_data.regulatory_penalties_millions|default(0)},
             {'l': 'downtime cost', 'v': ebitda_data.downtime_cost_millions|default(0)},
-            {'l': 'fraud risk', 'v': ebitda_data.fraud_risk_millions|default(0)},
+            {'l': 'reputational impact', 'v': ebitda_data.reputational_impact_millions|default(0)},
             {'l': 'operating-expense drag', 'v': ebitda_data.opex_drag_millions|default(0)},
             {'l': 'remediation investment', 'v': ebitda_data.remediation_investment_millions|default(0)}
           ]|sort(attribute='v', reverse=true) %}
@@ -4401,14 +4401,14 @@
           <ul>
             {% if ebitda_data.top_risk_drivers %}
               {% for driver in ebitda_data.top_risk_drivers[:3] %}
-              <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.description }} ({{ driver.domain }})</li>
+              <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.title }}{% if driver.domain %} ({{ driver.domain }}){% endif %}</li>
               {% endfor %}
             {% endif %}
           </ul>
 
           <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #1e293b;">Model summary:</h4>
           <ul>
-            <li><strong>Gross exposure:</strong> ${{ "%.1f"|format(ebitda_data.gross_cyber_exposure_millions|default(0)) }}M across regulatory penalties, downtime cost, fraud risk and operating-expense drag, each summed from the per-risk financial exposure file.</li>
+            <li><strong>Gross exposure:</strong> ${{ "%.1f"|format(ebitda_data.gross_cyber_exposure_millions|default(0)) }}M across regulatory penalties, downtime cost, reputational impact and operating-expense drag, each summed from the per-risk financial exposure file.</li>
             <li><strong>Remediation investment:</strong> ${{ "%.1f"|format(ebitda_data.remediation_investment_millions|default(0)) }}M, costed from open control gaps, open vulnerabilities by severity and overdue tasks at fixed per-item rates written into the code.</li>
             {% if ebitda_data.gross_cyber_exposure_millions %}
             <li><strong>Residual risk:</strong> ${{ "%.1f"|format(ebitda_data.residual_risk_millions|default(0)) }}M, the {{ ((ebitda_data.residual_risk_millions|default(0) / ebitda_data.gross_cyber_exposure_millions) * 100)|round(0)|int }}% of gross exposure the model assumes remains after remediation.</li>
@@ -4438,9 +4438,9 @@
           </div>
 
           <div class="attribution-section">
-            <h4>🚨 Fraud Risk — ${{ "%.1f"|format(ebitda_data.fraud_risk_millions|default(0)) }}M</h4>
+            <h4>🚨 Reputational Impact — ${{ "%.1f"|format(ebitda_data.reputational_impact_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li>Sum of the reputational-impact exposure recorded per risk in the financial exposure file; the model labels this component fraud risk.</li>
+              <li>Sum of the reputational-impact exposure recorded per risk in the financial exposure file.</li>
             </ul>
           </div>
 
@@ -4842,6 +4842,26 @@
             {% endfor %}
           </div>
         </div>
+
+        {% if stakeholder_quadrants.neutral %}
+        <div class="stakeholder-quadrant quad-observers">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">⚪</span>
+            Neutral
+            <span class="quad-count">({{ stakeholder_quadrants.neutral|length }})</span>
+          </h3>
+          <div class="quad-label">Recorded as Neutral</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.neutral %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }} · {{ s.influence }} influence</div>
+              <span class="stakeholder-tag tag-observer">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
       </div>
 
       <div class="stakeholder-insights">
@@ -4919,7 +4939,7 @@
           <div class="ai-metric-pill metric-warning">
             <div class="metric-label">SLA Breaches</div>
             <div class="metric-value">{{ sla_breaches }}</div>
-            <div class="metric-caption">Critical + High CVEs overdue</div>
+            <div class="metric-caption">findings past their SLA</div>
           </div>
 
           <div class="ai-metric-pill metric-info">

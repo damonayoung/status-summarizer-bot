@@ -907,7 +907,8 @@ def build_stakeholder_quadrants(context: Dict[str, Any]) -> Dict[str, List[Dict[
         "high_influence_supportive": [],    # Champions, Sponsors
         "high_influence_resistant": [],     # Blockers, Skeptics
         "low_influence_supportive": [],     # Advocates, Helpers
-        "low_influence_resistant": []       # Observers, Detractors
+        "low_influence_resistant": [],      # Observers, Detractors
+        "neutral": []                       # Recorded as Neutral, or no attitude recorded
     }
 
     # Use DataFrame for accurate mapping if available
@@ -933,24 +934,14 @@ def build_stakeholder_quadrants(context: Dict[str, Any]) -> Dict[str, List[Dict[
                 is_supportive = (attitude in ["champion", "advocate"])
                 is_resistant = (attitude in ["blocker", "skeptic"])
 
-                if is_high_influence and is_supportive:
-                    tag = "Champion" if attitude == "champion" else "Sponsor"
-                    quadrant_key = "high_influence_supportive"
-                elif is_high_influence and is_resistant:
-                    tag = "Blocker"
-                    quadrant_key = "high_influence_resistant"
-                elif is_high_influence:  # Neutral high influence
-                    tag = "Sponsor"
-                    quadrant_key = "high_influence_supportive"
-                elif is_supportive:  # Medium/Low influence supportive
-                    tag = "Advocate"
-                    quadrant_key = "low_influence_supportive"
-                elif is_resistant:  # Medium/Low influence resistant
-                    tag = "Observer"
-                    quadrant_key = "low_influence_resistant"
-                else:  # Medium/Low influence neutral
-                    tag = "Observer"
-                    quadrant_key = "low_influence_supportive"
+                # The tag shown is the attitude the file records, never a derived label.
+                tag = attitude_raw.title() or "Not recorded"
+                if is_supportive:
+                    quadrant_key = "high_influence_supportive" if is_high_influence else "low_influence_supportive"
+                elif is_resistant:
+                    quadrant_key = "high_influence_resistant" if is_high_influence else "low_influence_resistant"
+                else:
+                    quadrant_key = "neutral"
 
                 quadrants[quadrant_key].append({
                     "name": name,
@@ -1154,7 +1145,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     This function provides granular financial modeling with 6 components:
     1. Regulatory Penalties - GDPR, SOC2, PCI-DSS fines
     2. Downtime Cost - Revenue loss from system outages
-    3. Fraud Risk - Financial loss from data breaches
+    3. Reputational Impact - the reputational-impact exposure recorded per risk
     4. Operational Drag (OpEx) - Incident response and firefighting costs
     5. Remediation Investment - CapEx/OpEx to close gaps
     6. Residual Risk - Post-mitigation exposure
@@ -1179,7 +1170,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # Initialize components
     regulatory_penalties = 0.0
     downtime_cost = 0.0
-    fraud_risk = 0.0
+    reputational_impact = 0.0
     opex_drag = 0.0
     remediation_investment = 0.0
     residual_risk = 0.0
@@ -1202,7 +1193,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                 merged = risk_df.merge(financials_df, on="RiskID", how="left")
 
                 top_regulatory = merged.nlargest(3, "RegulatoryPenaltyMillions")[
-                    ["RiskID", "Title", "RegulatoryPenaltyMillions", "Severity"]
+                    [c for c in ["RiskID", "Title", "RegulatoryPenaltyMillions", "Severity", "Domain", "Owner"] if c in merged.columns]
                 ]
 
                 for _, row in top_regulatory.iterrows():
@@ -1211,7 +1202,9 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                         "title": row["Title"],
                         "category": "Regulatory Penalty",
                         "impact_millions": round(row["RegulatoryPenaltyMillions"], 1),
-                        "severity": row["Severity"]
+                        "severity": row["Severity"],
+                        "domain": row.get("Domain", ""),
+                        "owner": row.get("Owner", "")
                     })
 
     # ========================================================================
@@ -1229,7 +1222,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                 merged = risk_df.merge(financials_df, on="RiskID", how="left")
 
                 top_downtime = merged.nlargest(3, "RevenueAtRiskMillions")[
-                    ["RiskID", "Title", "RevenueAtRiskMillions", "Severity"]
+                    [c for c in ["RiskID", "Title", "RevenueAtRiskMillions", "Severity", "Domain", "Owner"] if c in merged.columns]
                 ]
 
                 for _, row in top_downtime.iterrows():
@@ -1239,35 +1232,39 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                             "title": row["Title"],
                             "category": "Downtime Cost",
                             "impact_millions": round(row["RevenueAtRiskMillions"], 1),
-                            "severity": row["Severity"]
+                            "severity": row["Severity"],
+                            "domain": row.get("Domain", ""),
+                            "owner": row.get("Owner", "")
                         })
 
     # ========================================================================
-    # 3. FRAUD RISK (Data Breach / Reputational Impact)
+    # 3. REPUTATIONAL IMPACT (summed from the financial exposure file)
     # ========================================================================
     if "security_financials" in cyber_data:
         financials_df = cyber_data["security_financials"]
 
         if not financials_df.empty and "ReputationalImpactMillions" in financials_df.columns:
-            fraud_risk = financials_df["ReputationalImpactMillions"].sum()
+            reputational_impact = financials_df["ReputationalImpactMillions"].sum()
 
-            # Track top fraud/data breach risks
+            # Track the risks with the largest reputational impact
             if "security_risk_register" in cyber_data:
                 risk_df = cyber_data["security_risk_register"]
                 merged = risk_df.merge(financials_df, on="RiskID", how="left")
 
-                top_fraud = merged.nlargest(3, "ReputationalImpactMillions")[
-                    ["RiskID", "Title", "ReputationalImpactMillions", "Severity"]
+                top_reputational = merged.nlargest(3, "ReputationalImpactMillions")[
+                    [c for c in ["RiskID", "Title", "ReputationalImpactMillions", "Severity", "Domain", "Owner"] if c in merged.columns]
                 ]
 
-                for _, row in top_fraud.iterrows():
+                for _, row in top_reputational.iterrows():
                     if {"risk_id": row["RiskID"]} not in [{"risk_id": r["risk_id"]} for r in top_risk_drivers]:
                         top_risk_drivers.append({
                             "risk_id": row["RiskID"],
                             "title": row["Title"],
-                            "category": "Fraud/Data Breach",
+                            "category": "Reputational Impact",
                             "impact_millions": round(row["ReputationalImpactMillions"], 1),
-                            "severity": row["Severity"]
+                            "severity": row["Severity"],
+                            "domain": row.get("Domain", ""),
+                            "owner": row.get("Owner", "")
                         })
 
     # ========================================================================
@@ -1342,13 +1339,13 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # 6. RESIDUAL RISK (Post-Mitigation Exposure)
     # ========================================================================
     # Assume remediation eliminates 70% of risk, leaving 30% residual
-    gross_exposure = regulatory_penalties + downtime_cost + fraud_risk + opex_drag
+    gross_exposure = regulatory_penalties + downtime_cost + reputational_impact + opex_drag
     residual_risk = gross_exposure * 0.30  # 30% residual after remediation
 
     # ========================================================================
     # 7. CALCULATE TOTALS
     # ========================================================================
-    total_impact = (regulatory_penalties + downtime_cost + fraud_risk +
+    total_impact = (regulatory_penalties + downtime_cost + reputational_impact +
                     opex_drag + remediation_investment)
     risk_adjusted_ebitda = baseline_ebitda - total_impact
 
@@ -1359,7 +1356,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         {"label": "Baseline EBITDA", "value": baseline_ebitda, "type": "baseline"},
         {"label": "Regulatory Penalties", "value": -regulatory_penalties, "type": "negative"},
         {"label": "Downtime Cost", "value": -downtime_cost, "type": "negative"},
-        {"label": "Fraud Risk", "value": -fraud_risk, "type": "negative"},
+        {"label": "Reputational Impact", "value": -reputational_impact, "type": "negative"},
         {"label": "OpEx Drag", "value": -opex_drag, "type": "negative"},
         {"label": "Remediation Investment", "value": -remediation_investment, "type": "investment"},
         {"label": "Risk-Adjusted EBITDA", "value": risk_adjusted_ebitda, "type": "final"}
@@ -1375,6 +1372,12 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # 10. 7-DAY INVESTMENT RECOMMENDATIONS
     # ========================================================================
     recommendations_7day = []
+    gap_owners = ""
+    if "security_controls" in cyber_data:
+        controls_df = cyber_data["security_controls"]
+        if not controls_df.empty and {"Status", "Owner"} <= set(controls_df.columns):
+            failing = controls_df[controls_df["Status"].astype(str).str.strip().str.lower() == "fail"]
+            gap_owners = ", ".join(dict.fromkeys(failing["Owner"].astype(str)))
 
     # Rec 1: Address highest-impact risk
     if top_risk_drivers:
@@ -1383,7 +1386,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
             "priority": 1,
             "action": f"Mitigate {highest_risk['risk_id']}: {highest_risk['title']}",
             "rationale": f"Highest financial exposure (${highest_risk['impact_millions']}M)",
-            "owner": "CISO",
+            "owner": highest_risk.get("owner") or "not recorded",
             "timeline": "Days 1-7"
         })
 
@@ -1392,8 +1395,8 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         recommendations_7day.append({
             "priority": 2,
             "action": f"Close {int(control_gap_cost / 0.20)} critical control gaps",
-            "rationale": f"Reduces remediation investment by ${control_gap_cost:.1f}M",
-            "owner": "Security Engineering",
+            "rationale": f"Costed at ${control_gap_cost:.1f}M in the remediation model",
+            "owner": gap_owners or "not recorded",
             "timeline": "Days 1-14"
         })
 
@@ -1404,9 +1407,9 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         if critical_count > 0:
             recommendations_7day.append({
                 "priority": 3,
-                "action": f"Emergency patch {critical_count} critical CVEs",
-                "rationale": "Prevents SLA breaches and reduces attack surface",
-                "owner": "Vulnerability Management",
+                "action": f"Emergency patch {critical_count} Critical findings",
+                "rationale": "Every Critical finding is past its SLA",
+                "owner": "not recorded in the findings file",
                 "timeline": "Days 1-7"
             })
 
@@ -1418,7 +1421,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         "baseline_ebitda_millions": round(baseline_ebitda, 1),
         "regulatory_penalties_millions": round(regulatory_penalties, 1),
         "downtime_cost_millions": round(downtime_cost, 1),
-        "fraud_risk_millions": round(fraud_risk, 1),
+        "reputational_impact_millions": round(reputational_impact, 1),
         "opex_drag_millions": round(opex_drag, 1),
         "remediation_investment_millions": round(remediation_investment, 1),
         "residual_risk_millions": round(residual_risk, 1),
@@ -1540,11 +1543,19 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
             # Let's calculate from available time_to_detect_hours if it exists
             if "MTTR_Hours" in incident_df.columns:
                 # MTTR = mean(ResolvedAt - DetectedAt) - this is already in MTTR_Hours column
-                avg_mttr = incident_df["MTTR_Hours"].mean()
+                # Only resolved incidents have a resolution time; an open incident's
+                # 0.0 in the file is a placeholder and must not pull the mean down.
+                resolved_df = incident_df
+                if "Status" in incident_df.columns:
+                    resolved_df = incident_df[
+                        incident_df["Status"].astype(str).str.strip().str.lower().isin(RESOLVED_INCIDENT_STATUSES)
+                    ]
+                avg_mttr = resolved_df["MTTR_Hours"].mean() if len(resolved_df) else 0.0
                 kpis["incident_kpis"]["mttr_hours"] = round(avg_mttr, 1)
+                kpis["incident_kpis"]["mttr_basis"] = f"{len(resolved_df)} resolved incidents"
 
                 # MTTR by severity
-                mttr_by_severity = incident_df.groupby("Severity")["MTTR_Hours"].mean().to_dict()
+                mttr_by_severity = resolved_df.groupby("Severity")["MTTR_Hours"].mean().to_dict()
                 kpis["incident_kpis"]["mttr_by_severity"] = {k: round(v, 1) for k, v in mttr_by_severity.items()}
 
             # Count of currently open incidents
@@ -1870,17 +1881,15 @@ def build_cyber_kpis(context: Dict[str, Any], sla_breaches: List, control_gaps: 
     if context["security_metrics"]:
         latest_metrics = context["security_metrics"][-1]
         mttr_hours = float(latest_metrics.get("mean_time_to_resolve_hours", 0))
-        mttr_target = 24  # Target: < 24 hours for high severity
-
         kpis.append({
-            "label": "Mean Time to Respond",
+            "label": "Mean Time to Resolve",
             "value": f"{mttr_hours:.1f}h",
-            "subtext": f"Target: <{mttr_target}h" if mttr_hours <= mttr_target else f"⚠️ {mttr_hours - mttr_target:.1f}h over target",
-            "severity": "ok" if mttr_hours <= mttr_target else "warning"
+            "subtext": f"latest week in the weekly metrics file ({latest_metrics.get('week_start')})",
+            "severity": "info"
         })
     else:
         kpis.append({
-            "label": "Mean Time to Respond",
+            "label": "Mean Time to Resolve",
             "value": "N/A",
             "subtext": "no metrics available",
             "severity": "info"
@@ -2596,7 +2605,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     print(f"    ✓ Baseline EBITDA: ${cyber_ebitda_detailed['baseline_ebitda_millions']}M")
     print(f"    ✓ Regulatory penalties: ${cyber_ebitda_detailed['regulatory_penalties_millions']}M")
     print(f"    ✓ Downtime cost: ${cyber_ebitda_detailed['downtime_cost_millions']}M")
-    print(f"    ✓ Fraud risk: ${cyber_ebitda_detailed['fraud_risk_millions']}M")
+    print(f"    ✓ Reputational impact: ${cyber_ebitda_detailed['reputational_impact_millions']}M")
     print(f"    ✓ OpEx drag: ${cyber_ebitda_detailed['opex_drag_millions']}M")
     print(f"    ✓ Remediation investment: ${cyber_ebitda_detailed['remediation_investment_millions']}M")
     print(f"    ✓ Total EBITDA impact: ${cyber_ebitda_detailed['total_impact_millions']}M")
@@ -2628,7 +2637,11 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "severity": incident["severity"].lower(),
             "mitre_id": mitre_id or "N/A",
             "time_to_detect": incident.get("time_to_detect_hours", 0),
-            "time_to_contain": incident.get("time_to_resolve_hours", 0),
+            "time_to_contain": (
+                incident.get("time_to_resolve_hours", 0)
+                if str(incident.get("status", "")).strip().lower() in RESOLVED_INCIDENT_STATUSES
+                else None
+            ),
             "system_impacted": incident.get("affected_system", "Unknown"),
             "description": incident.get("description", ""),
             "status": incident.get("status", "Open")
@@ -4147,7 +4160,7 @@ def _cyber_computed_vars(ctx: Dict[str, Any], output_dir: str) -> Dict[str, Any]
         f"{len(risks)} risks on the register ({n_crit} Critical, {n_high} High, {n_overdue_risks} overdue); "
         f"{open_vulns} open vulnerabilities; {total_inc} incidents logged, {open_inc} open."
     )
-    out["exec_now"] = f"{sla} SLA-breached CVEs, {gaps} control gaps, {overdue} overdue remediation tasks, security debt at {score} ({level})."
+    out["exec_now"] = f"{sla} findings past SLA, {gaps} control gaps, {overdue} overdue remediation tasks, security debt at {score} ({level})."
     recs = [r.get("action") for r in detailed.get("recommendations_7day", []) if r.get("action")]
     if recs:
         out["exec_next_30"] = "; ".join(recs) + "."
@@ -4276,7 +4289,8 @@ def _weekly_kpis(config: Dict[str, Any]) -> List[Dict[str, str]]:
         try:
             content = NotesIngestor(notes_cfg).ingest().get("content", "") or ""
             lines = [l for l in content.splitlines() if l.strip()]
-            sections = [l for l in lines if l.lstrip().startswith("#")]
+            # Sections are the "## " headings; the single "# " line is the document title.
+            sections = [l for l in lines if l.lstrip().startswith("## ")]
             tiles.append({
                 "label": "Meeting notes",
                 "value": f"{len(sections)} sections",
@@ -4385,7 +4399,7 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
             if detailed.get("total_impact_millions") is not None:
                 template_vars['exec_why_matters'] = (
                     f"${detailed['total_impact_millions']:.1f}M EBITDA exposure across regulatory, "
-                    f"downtime, fraud, and operating-expense categories."
+                    f"downtime, reputational-impact, and operating-expense categories."
                 )
 
     else:
