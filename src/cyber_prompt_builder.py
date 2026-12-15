@@ -735,7 +735,8 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                 "High": len([i for i in context.get("incidents", []) if i.get("severity") == "High"]),
                 "Medium": len([i for i in context.get("incidents", []) if i.get("severity") == "Medium"])
             },
-            "avg_mttr_hours": computed_kpis.get("incident_kpis", {}).get("mttr_hours", 0),
+            "avg_mttr_hours": computed_kpis.get("incident_kpis", {}).get("mttr_hours", "not available"),
+            "mttr_basis": computed_kpis.get("incident_kpis", {}).get("mttr_basis", "resolved incidents"),
             "mttr_by_severity": computed_kpis.get("incident_kpis", {}).get("mttr_by_severity", {}),
             "open_incidents": len([i for i in context.get("incidents", [])
                                    if str(i.get("status", "")).strip().lower() not in ("resolved", "closed")]),
@@ -757,7 +758,11 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "system": i.get("affected_system") or i.get("system"),
                     "root_cause": i.get("root_cause"),
                     "time_to_detect_hours": i.get("time_to_detect_hours"),
-                    "mttr_hours": i.get("mttr_hours")
+                    "mttr_hours": (
+                        i.get("mttr_hours")
+                        if str(i.get("status", "")).strip().lower() in ("resolved", "closed")
+                        else "not resolved yet"
+                    )
                 }
                 for i in sorted(context.get("incidents", []), key=lambda x: str(x.get("date") or ""))
             ],
@@ -924,6 +929,10 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
                     "notes": sh.get("notes")
                 }
                 for sh in context.get("stakeholder_quadrants", {}).get("high_influence_resistant", [])
+            ],
+            "neutral": [
+                {"name": sh.get("name"), "role": sh.get("role"), "influence": sh.get("influence")}
+                for sh in context.get("stakeholder_quadrants", {}).get("neutral", [])
             ],
             "champions": [
                 {

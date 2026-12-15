@@ -298,8 +298,14 @@ def generate_patch_aging_histogram(cyber_data: Dict[str, pd.DataFrame]) -> str:
                         edgecolor='white', linewidth=1)
 
     # Add SLA threshold lines
-    ax.axvline(x=7, color='#dc3545', linestyle='--', linewidth=2, alpha=0.7, label='Critical SLA (7d)')
-    ax.axvline(x=30, color='#fd7e14', linestyle='--', linewidth=2, alpha=0.7, label='High SLA (30d)')
+    # SLA lines come from the findings file's own SLA_Days column; none are drawn without it.
+    if "SLA_Days" in vuln_df.columns:
+        sla_days = pd.to_numeric(vuln_df["SLA_Days"], errors="coerce")
+        for severity in severity_order:
+            limits = sorted(set(sla_days[vuln_df["Severity"] == severity].dropna().astype(int)))
+            for limit in limits:
+                ax.axvline(x=limit, color=SEVERITY_COLORS.get(severity, '#6c757d'), linestyle='--',
+                           linewidth=2, alpha=0.7, label=f'{severity} SLA ({limit}d)')
 
     ax.set_xlabel('Days Open', fontweight='bold')
     ax.set_ylabel('Vulnerability Count', fontweight='bold')
@@ -527,6 +533,9 @@ def generate_mttr_by_severity_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
         return ""
 
     # Calculate MTTR by severity
+    # Resolved incidents only: an open incident has no resolution time yet.
+    if "Status" in incident_df.columns:
+        incident_df = incident_df[incident_df["Status"].astype(str).str.strip().str.lower().isin(["resolved", "closed"])]
     mttr_by_severity = incident_df.groupby("Severity")["MTTR_Hours"].mean().sort_values(ascending=False)
 
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -542,13 +551,12 @@ def generate_mttr_by_severity_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
                 va='center', fontweight='bold', fontsize=11)
 
     # Add SLA target lines
-    ax.axvline(x=4, color='#dc3545', linestyle='--', linewidth=2, alpha=0.7, label='Critical SLA (4h)')
-    ax.axvline(x=24, color='#fd7e14', linestyle='--', linewidth=2, alpha=0.7, label='High SLA (24h)')
+    # The incident log records no resolution SLA, so no target lines are drawn.
 
     ax.set_xlabel('Mean Time to Resolve (Hours)', fontweight='bold')
     ax.set_ylabel('Incident Severity', fontweight='bold')
-    ax.set_title('Incident MTTR by Severity vs. SLA Targets', fontweight='bold', fontsize=14)
-    ax.legend(loc='lower right', framealpha=0.9)
+    ax.set_title('Incident MTTR by Severity', fontweight='bold', fontsize=14)
+    # No legend: the chart has no SLA lines to explain.
     ax.grid(True, axis='x', alpha=0.3)
 
     return save_chart(fig, "mttr_by_severity")
@@ -652,12 +660,13 @@ def generate_incident_funnel_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
     if "Status" not in incident_df.columns:
         return ""
 
-    # Define funnel stages
+    # Counts by status. These partition the log; they are not stages every incident passes through.
+    status = incident_df["Status"].astype(str).str.strip().str.lower()
+    resolved = int(status.isin(["resolved", "closed"]).sum())
     funnel_stages = {
-        "Detected": len(incident_df),  # All incidents start as detected
-        "Investigating": len(incident_df[incident_df["Status"].str.lower().isin(["investigating", "in progress", "open"])]),
-        "Contained": len(incident_df[incident_df["Status"].str.lower().isin(["contained", "resolved", "closed"])]),
-        "Resolved": len(incident_df[incident_df["Status"].str.lower().isin(["resolved", "closed"])])
+        "Detected": len(incident_df),
+        "Resolved": resolved,
+        "Still open": len(incident_df) - resolved,
     }
 
     # Handle empty stages
@@ -671,7 +680,7 @@ def generate_incident_funnel_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
     fig, ax = plt.subplots(figsize=(10, 6))
 
     # Funnel colors (gradient from red to green)
-    colors = ['#dc3545', '#fd7e14', '#ffc107', '#28a745']
+    colors = ['#dc3545', '#28a745', '#fd7e14']
 
     # Draw funnel using horizontal bars centered
     y_positions = np.arange(len(stages))[::-1]  # Reverse for top-down funnel
@@ -694,10 +703,9 @@ def generate_incident_funnel_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
                 ha='center', va='center', fontweight='bold', fontsize=12, color='white',
                 bbox=dict(boxstyle='round,pad=0.3', facecolor='black', alpha=0.3))
 
-        # Add percentage of previous stage (conversion rate)
-        if i > 0 and values[i-1] > 0:
-            conversion_pct = (value / values[i-1]) * 100
-            ax.text(0.02, y_positions[i] - 0.35, f'{conversion_pct:.1f}% conversion',
+        # Share of all incidents in the log
+        if i > 0 and values[0] > 0:
+            ax.text(0.02, y_positions[i] - 0.35, f'{value / values[0] * 100:.1f}% of detected',
                     ha='left', va='top', fontsize=9, style='italic', color='#6c757d')
 
     ax.set_xlim(0, 1)
@@ -708,7 +716,7 @@ def generate_incident_funnel_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
     ax.spines['right'].set_visible(False)
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
-    ax.set_title('Incident Response Funnel (Lifecycle Stages)', fontweight='bold', fontsize=14, pad=20)
+    ax.set_title('Incidents by Status', fontweight='bold', fontsize=14, pad=20)
 
     return save_chart(fig, "incident_funnel")
 

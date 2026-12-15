@@ -102,3 +102,34 @@ def test_waterfall_components_step_down_to_the_final_figure(cyber_context):
 
     assert "Reputational Impact" in labels and "Fraud Risk" not in labels
     assert round(level, 1) == round(components[-1]["value"], 1) == 73.7
+
+
+def test_mttr_is_averaged_over_resolved_incidents_only(cyber_context):
+    """The open incident carries 0.0 hours in the file; counting it pulled the High mean from 11.6h to 9.3h."""
+    rows = [r for r in read("security_incidents.csv") if r["Status"] == "Resolved"]
+    kpis = cyber_context["computed_kpis"]["incident_kpis"]
+    high = [float(r["MTTR_Hours"]) for r in rows if r["Severity"] == "High"]
+
+    assert len(rows) == 11
+    assert kpis["mttr_hours"] == round(sum(float(r["MTTR_Hours"]) for r in rows) / len(rows), 1) == 12.3
+    assert kpis["mttr_by_severity"]["High"] == round(sum(high) / len(high), 1)
+
+
+def test_stakeholders_keep_the_files_attitude_and_neutrals_are_not_supporters(cyber_context):
+    people = {r["Name"]: r["Attitude"] for r in read("security_stakeholders.csv")}
+    quadrants = cyber_context["stakeholder_quadrants"]
+
+    for group in quadrants.values():
+        for person in group:
+            assert person["tag"] == people[person["name"]]
+    assert {p["name"] for p in quadrants["neutral"]} == {n for n, a in people.items() if a == "Neutral"}
+    assert sum(len(group) for group in quadrants.values()) == len(people)
+
+
+def test_recommendation_owners_come_from_the_files(cyber_context):
+    recs = cyber_context["cyber_ebitda_detailed"]["recommendations_7day"]
+    register = {r["RiskID"]: r["Owner"] for r in read("security_risk_register.csv")}
+    failing_owners = [r["Owner"] for r in read("security_controls.csv") if r["Status"] == "Fail"]
+
+    assert recs[0]["owner"] == register["SR-003"]
+    assert recs[1]["owner"] == ", ".join(failing_owners)

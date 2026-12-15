@@ -4281,7 +4281,7 @@
               </div>
               <div class="metric-box">
                 <span class="metric-label">Time to Resolve</span>
-                <span class="metric-value">{{ threat.time_to_contain }}h</span>
+                <span class="metric-value">{% if threat.time_to_contain is none %}Open{% else %}{{ threat.time_to_contain }}h{% endif %}</span>
               </div>
             </div>
             <p class="threat-description">{{ threat.description[:120] }}...</p>
@@ -4401,7 +4401,7 @@
           <ul>
             {% if ebitda_data.top_risk_drivers %}
               {% for driver in ebitda_data.top_risk_drivers[:3] %}
-              <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.description }} ({{ driver.domain }})</li>
+              <li><strong>{{ driver.risk_id }}</strong> → {{ driver.category|title }} (${{ driver.impact_millions }}M): {{ driver.title }}{% if driver.domain %} ({{ driver.domain }}){% endif %}</li>
               {% endfor %}
             {% endif %}
           </ul>
@@ -4842,6 +4842,26 @@
             {% endfor %}
           </div>
         </div>
+
+        {% if stakeholder_quadrants.neutral %}
+        <div class="stakeholder-quadrant quad-observers">
+          <h3 class="quadrant-title">
+            <span class="quad-icon">⚪</span>
+            Neutral
+            <span class="quad-count">({{ stakeholder_quadrants.neutral|length }})</span>
+          </h3>
+          <div class="quad-label">Recorded as Neutral</div>
+          <div class="stakeholder-cards">
+            {% for s in stakeholder_quadrants.neutral %}
+            <div class="stakeholder-card">
+              <div class="stakeholder-name">{{ s.name }}</div>
+              <div class="stakeholder-role">{{ s.role }} · {{ s.influence }} influence</div>
+              <span class="stakeholder-tag tag-observer">{{ s.tag }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
       </div>
 
       <div class="stakeholder-insights">
@@ -4919,7 +4939,7 @@
           <div class="ai-metric-pill metric-warning">
             <div class="metric-label">SLA Breaches</div>
             <div class="metric-value">{{ sla_breaches }}</div>
-            <div class="metric-caption">Critical + High CVEs overdue</div>
+            <div class="metric-caption">findings past their SLA</div>
           </div>
 
           <div class="ai-metric-pill metric-info">
