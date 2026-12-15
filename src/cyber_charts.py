@@ -397,7 +397,7 @@ def generate_ebitda_waterfall_chart(cyber_data: Dict[str, pd.DataFrame],
     1. Baseline EBITDA
     2. Regulatory Penalties (negative)
     3. Downtime Cost (negative)
-    4. Fraud Risk (negative)
+    4. Reputational Impact (negative)
     5. OpEx Drag (negative)
     6. Remediation Investment (negative)
     7. Risk-Adjusted EBITDA (final)
@@ -433,16 +433,13 @@ def generate_ebitda_waterfall_chart(cyber_data: Dict[str, pd.DataFrame],
                       'Residual\nRisk', 'Risk-Adjusted\nEBITDA']
         values = [baseline, -gross_exposure, -remediation, -residual, final]
 
-    # Calculate cumulative values for waterfall
-    cumulative = [0]
+    # Level each bar starts from: every deduction hangs from where the previous one ended.
+    cumulative = []
     running_total = baseline if values else 0
-
     for i, val in enumerate(values):
-        if i == 0:  # Baseline
-            cumulative.append(val)
-        elif i == len(values) - 1:  # Final (already calculated)
-            cumulative.append(0)  # Not used for final bar
-        else:  # Negative components
+        if i == 0 or i == len(values) - 1:
+            cumulative.append(0)  # baseline and final bars stand on the axis
+        else:
             cumulative.append(running_total)
             running_total += val
 
@@ -475,9 +472,13 @@ def generate_ebitda_waterfall_chart(cyber_data: Dict[str, pd.DataFrame],
             bar_bottom = cumulative[i]
             ax.bar(i, values[i], bottom=bar_bottom, color=colors[i],
                    edgecolor='white', linewidth=2)
-            # Label
-            ax.text(i, bar_bottom + values[i]/2, f'${bar_height:.1f}M',
-                    ha='center', va='center', fontweight='bold', fontsize=10, color='white')
+            # Label: inside the bar when it is tall enough, otherwise just below it
+            if bar_height >= 0.04 * baseline:
+                ax.text(i, bar_bottom + values[i]/2, f'${bar_height:.1f}M',
+                        ha='center', va='center', fontweight='bold', fontsize=10, color='white')
+            else:
+                ax.text(i, bar_bottom + values[i] - 0.012 * baseline, f'${bar_height:.1f}M',
+                        ha='center', va='top', fontweight='bold', fontsize=10, color='#374151')
 
             # Connecting line to next bar
             if i < len(categories) - 1:

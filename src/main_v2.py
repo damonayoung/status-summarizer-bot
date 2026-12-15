@@ -1154,7 +1154,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     This function provides granular financial modeling with 6 components:
     1. Regulatory Penalties - GDPR, SOC2, PCI-DSS fines
     2. Downtime Cost - Revenue loss from system outages
-    3. Fraud Risk - Financial loss from data breaches
+    3. Reputational Impact - the reputational-impact exposure recorded per risk
     4. Operational Drag (OpEx) - Incident response and firefighting costs
     5. Remediation Investment - CapEx/OpEx to close gaps
     6. Residual Risk - Post-mitigation exposure
@@ -1179,7 +1179,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # Initialize components
     regulatory_penalties = 0.0
     downtime_cost = 0.0
-    fraud_risk = 0.0
+    reputational_impact = 0.0
     opex_drag = 0.0
     remediation_investment = 0.0
     residual_risk = 0.0
@@ -1243,29 +1243,29 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
                         })
 
     # ========================================================================
-    # 3. FRAUD RISK (Data Breach / Reputational Impact)
+    # 3. REPUTATIONAL IMPACT (summed from the financial exposure file)
     # ========================================================================
     if "security_financials" in cyber_data:
         financials_df = cyber_data["security_financials"]
 
         if not financials_df.empty and "ReputationalImpactMillions" in financials_df.columns:
-            fraud_risk = financials_df["ReputationalImpactMillions"].sum()
+            reputational_impact = financials_df["ReputationalImpactMillions"].sum()
 
-            # Track top fraud/data breach risks
+            # Track the risks with the largest reputational impact
             if "security_risk_register" in cyber_data:
                 risk_df = cyber_data["security_risk_register"]
                 merged = risk_df.merge(financials_df, on="RiskID", how="left")
 
-                top_fraud = merged.nlargest(3, "ReputationalImpactMillions")[
+                top_reputational = merged.nlargest(3, "ReputationalImpactMillions")[
                     ["RiskID", "Title", "ReputationalImpactMillions", "Severity"]
                 ]
 
-                for _, row in top_fraud.iterrows():
+                for _, row in top_reputational.iterrows():
                     if {"risk_id": row["RiskID"]} not in [{"risk_id": r["risk_id"]} for r in top_risk_drivers]:
                         top_risk_drivers.append({
                             "risk_id": row["RiskID"],
                             "title": row["Title"],
-                            "category": "Fraud/Data Breach",
+                            "category": "Reputational Impact",
                             "impact_millions": round(row["ReputationalImpactMillions"], 1),
                             "severity": row["Severity"]
                         })
@@ -1342,13 +1342,13 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # 6. RESIDUAL RISK (Post-Mitigation Exposure)
     # ========================================================================
     # Assume remediation eliminates 70% of risk, leaving 30% residual
-    gross_exposure = regulatory_penalties + downtime_cost + fraud_risk + opex_drag
+    gross_exposure = regulatory_penalties + downtime_cost + reputational_impact + opex_drag
     residual_risk = gross_exposure * 0.30  # 30% residual after remediation
 
     # ========================================================================
     # 7. CALCULATE TOTALS
     # ========================================================================
-    total_impact = (regulatory_penalties + downtime_cost + fraud_risk +
+    total_impact = (regulatory_penalties + downtime_cost + reputational_impact +
                     opex_drag + remediation_investment)
     risk_adjusted_ebitda = baseline_ebitda - total_impact
 
@@ -1359,7 +1359,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         {"label": "Baseline EBITDA", "value": baseline_ebitda, "type": "baseline"},
         {"label": "Regulatory Penalties", "value": -regulatory_penalties, "type": "negative"},
         {"label": "Downtime Cost", "value": -downtime_cost, "type": "negative"},
-        {"label": "Fraud Risk", "value": -fraud_risk, "type": "negative"},
+        {"label": "Reputational Impact", "value": -reputational_impact, "type": "negative"},
         {"label": "OpEx Drag", "value": -opex_drag, "type": "negative"},
         {"label": "Remediation Investment", "value": -remediation_investment, "type": "investment"},
         {"label": "Risk-Adjusted EBITDA", "value": risk_adjusted_ebitda, "type": "final"}
@@ -1418,7 +1418,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         "baseline_ebitda_millions": round(baseline_ebitda, 1),
         "regulatory_penalties_millions": round(regulatory_penalties, 1),
         "downtime_cost_millions": round(downtime_cost, 1),
-        "fraud_risk_millions": round(fraud_risk, 1),
+        "reputational_impact_millions": round(reputational_impact, 1),
         "opex_drag_millions": round(opex_drag, 1),
         "remediation_investment_millions": round(remediation_investment, 1),
         "residual_risk_millions": round(residual_risk, 1),
@@ -2596,7 +2596,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     print(f"    ✓ Baseline EBITDA: ${cyber_ebitda_detailed['baseline_ebitda_millions']}M")
     print(f"    ✓ Regulatory penalties: ${cyber_ebitda_detailed['regulatory_penalties_millions']}M")
     print(f"    ✓ Downtime cost: ${cyber_ebitda_detailed['downtime_cost_millions']}M")
-    print(f"    ✓ Fraud risk: ${cyber_ebitda_detailed['fraud_risk_millions']}M")
+    print(f"    ✓ Reputational impact: ${cyber_ebitda_detailed['reputational_impact_millions']}M")
     print(f"    ✓ OpEx drag: ${cyber_ebitda_detailed['opex_drag_millions']}M")
     print(f"    ✓ Remediation investment: ${cyber_ebitda_detailed['remediation_investment_millions']}M")
     print(f"    ✓ Total EBITDA impact: ${cyber_ebitda_detailed['total_impact_millions']}M")
@@ -4385,7 +4385,7 @@ def write_html_output(summary: str, config: Dict[str, Any], scenario: str = None
             if detailed.get("total_impact_millions") is not None:
                 template_vars['exec_why_matters'] = (
                     f"${detailed['total_impact_millions']:.1f}M EBITDA exposure across regulatory, "
-                    f"downtime, fraud, and operating-expense categories."
+                    f"downtime, reputational-impact, and operating-expense categories."
                 )
 
     else:

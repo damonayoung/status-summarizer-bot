@@ -4389,7 +4389,7 @@
           {% set bars = [
             {'l': 'regulatory penalties', 'v': ebitda_data.regulatory_penalties_millions|default(0)},
             {'l': 'downtime cost', 'v': ebitda_data.downtime_cost_millions|default(0)},
-            {'l': 'fraud risk', 'v': ebitda_data.fraud_risk_millions|default(0)},
+            {'l': 'reputational impact', 'v': ebitda_data.reputational_impact_millions|default(0)},
             {'l': 'operating-expense drag', 'v': ebitda_data.opex_drag_millions|default(0)},
             {'l': 'remediation investment', 'v': ebitda_data.remediation_investment_millions|default(0)}
           ]|sort(attribute='v', reverse=true) %}
@@ -4408,7 +4408,7 @@
 
           <h4 style="margin: 16px 0 8px 0; font-size: 14px; font-weight: 700; color: #1e293b;">Model summary:</h4>
           <ul>
-            <li><strong>Gross exposure:</strong> ${{ "%.1f"|format(ebitda_data.gross_cyber_exposure_millions|default(0)) }}M across regulatory penalties, downtime cost, fraud risk and operating-expense drag, each summed from the per-risk financial exposure file.</li>
+            <li><strong>Gross exposure:</strong> ${{ "%.1f"|format(ebitda_data.gross_cyber_exposure_millions|default(0)) }}M across regulatory penalties, downtime cost, reputational impact and operating-expense drag, each summed from the per-risk financial exposure file.</li>
             <li><strong>Remediation investment:</strong> ${{ "%.1f"|format(ebitda_data.remediation_investment_millions|default(0)) }}M, costed from open control gaps, open vulnerabilities by severity and overdue tasks at fixed per-item rates written into the code.</li>
             {% if ebitda_data.gross_cyber_exposure_millions %}
             <li><strong>Residual risk:</strong> ${{ "%.1f"|format(ebitda_data.residual_risk_millions|default(0)) }}M, the {{ ((ebitda_data.residual_risk_millions|default(0) / ebitda_data.gross_cyber_exposure_millions) * 100)|round(0)|int }}% of gross exposure the model assumes remains after remediation.</li>
@@ -4438,9 +4438,9 @@
           </div>
 
           <div class="attribution-section">
-            <h4>🚨 Fraud Risk — ${{ "%.1f"|format(ebitda_data.fraud_risk_millions|default(0)) }}M</h4>
+            <h4>🚨 Reputational Impact — ${{ "%.1f"|format(ebitda_data.reputational_impact_millions|default(0)) }}M</h4>
             <ul class="attribution-bullets">
-              <li>Sum of the reputational-impact exposure recorded per risk in the financial exposure file; the model labels this component fraud risk.</li>
+              <li>Sum of the reputational-impact exposure recorded per risk in the financial exposure file.</li>
             </ul>
           </div>
 

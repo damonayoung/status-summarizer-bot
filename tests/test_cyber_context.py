@@ -89,3 +89,16 @@ def test_weekly_metrics_agree_with_the_findings_file(cyber_context):
     assert int(last_week["sla_breach_count"]) == 8
     assert int(last_week["critical_vulns_open"]) == by_severity["Critical"]
     assert int(last_week["high_vulns_open"]) == by_severity["High"]
+
+
+def test_waterfall_components_step_down_to_the_final_figure(cyber_context):
+    """The chart hangs each deduction from where the previous one ended; the steps must land on the final bar."""
+    components = cyber_context["cyber_ebitda_detailed"]["waterfall_components"]
+    labels = [component["label"] for component in components]
+    level = components[0]["value"]
+    for component in components[1:-1]:
+        assert component["value"] <= 0
+        level += component["value"]
+
+    assert "Reputational Impact" in labels and "Fraud Risk" not in labels
+    assert round(level, 1) == round(components[-1]["value"], 1) == 73.7

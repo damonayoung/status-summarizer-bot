@@ -958,7 +958,7 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "baseline_ebitda_millions": ebitda_waterfall.get("baseline_ebitda_millions", 100),
             "regulatory_penalties_millions": ebitda_waterfall.get("regulatory_penalties_millions", 0),
             "downtime_cost_millions": ebitda_waterfall.get("downtime_cost_millions", 0),
-            "fraud_risk_millions": ebitda_waterfall.get("fraud_risk_millions", 0),
+            "reputational_impact_millions": ebitda_waterfall.get("reputational_impact_millions", 0),
             "opex_drag_millions": ebitda_waterfall.get("opex_drag_millions", 0),
             "opex_drag_note": (
                 "opex_drag is the risk register's operational cost plus an assumed "
@@ -988,7 +988,6 @@ def build_structured_data_summary(context: Dict[str, Any], computed_kpis: Dict[s
             "revenue_risk_millions": ebitda_impact.get("revenue_risk_millions", 0),
             "compliance_penalties_millions": ebitda_impact.get("compliance_penalties_millions", 0),
             "operational_drag_millions": ebitda_impact.get("operational_drag_millions", 0),
-            "reputational_impact_millions": ebitda_impact.get("reputational_impact_millions", 0),
             "risk_attribution_by_domain": ebitda_impact.get("risk_attribution", {})
         },
 
