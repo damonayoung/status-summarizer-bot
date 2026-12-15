@@ -87,7 +87,7 @@ If anything fails, the run stops with a non-zero exit, nothing is written to the
 
 Run against the reports generated during development: the CX check rejected the seven of eight that had a wrong heat map; the cyber check rejected seven of eight, for invented control, task, incident and CVE IDs, invented maturity percentages, and EBITDA figures from before the cyber data fix, and passed the current one; the weekly check passed all eight, so the evidence that it catches errors there comes from the invented statements in the tests, not from a real bad report.
 
-How strict the checks are differs by kind of figure. IDs and dollar amounts are tight. A percentage given to one decimal place is moderately tight (in the cyber check about a quarter of all possible one-decimal values would pass). A whole-number percentage is weakly checked, because many inputs round to the same integer.
+How strict the checks are differs by kind of figure. IDs and dollar amounts are tight. A percentage given to one decimal place is moderately tight (in the cyber check about a third of all possible one-decimal values would pass, because its data block is large). A whole-number percentage is weakly checked, because many inputs round to the same integer.
 
 ## Tests
 
