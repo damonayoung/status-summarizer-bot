@@ -18,11 +18,20 @@ def read(name):
 
 
 @pytest.fixture(scope="module")
-def data(cyber_context, config):
+def prompt(cyber_context, config):
     from cyber_prompt_builder import build_data_driven_cyber_prompt
     with contextlib.redirect_stdout(io.StringIO()):
-        prompt = build_data_driven_cyber_prompt(cyber_context, config, "sentient_cyber_pmo")
+        return build_data_driven_cyber_prompt(cyber_context, config, "sentient_cyber_pmo")
+
+
+@pytest.fixture(scope="module")
+def data(prompt):
     return f.prompt_data(prompt)
+
+
+def test_prompt_requires_inferred_links_to_be_labelled(prompt):
+    assert "LABEL EVERY INFERRED LINK" in prompt
+    assert "Treat every task-to-risk link as inferred" in prompt
 
 
 def test_every_incident_is_given_with_its_date(data):

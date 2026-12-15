@@ -137,6 +137,20 @@ Ask yourself: "Would a CFO or Board member actually read this entire report in o
 
 ---
 
+**RULE 6b: LABEL EVERY INFERRED LINK**
+
+The data records risks, controls, incidents, vulnerabilities and tasks separately. It rarely records how they connect. When you connect two records (a control gap to an incident, a vulnerability to a risk, a task to a risk, one step of an attack path to the next) and no field in the data states that connection, mark it **(inferred)** at that link or at the end of the chain.
+
+- A connection is stated only when a record names the other record or the same system, asset or account.
+- Sharing a domain, a theme or a plausible story is not a stated connection.
+- The tasks file's RelatedRiskID values (R1, R2, ...) do not match the risk register's IDs (SR-001, ...). Treat every task-to-risk link as inferred.
+- Do not attach a risk's dollar exposure to a control, task or incident unless that link is stated; if you do, mark it (inferred).
+
+❌ BAD: "<control-id> gaps → <incident-id> → <asset> exposure" (reads as recorded fact)
+✅ GOOD: "<control-id> gaps → <incident-id> → <asset> exposure (inferred: the incident was on a different system)"
+
+---
+
 **RULE 7: ELIMINATE REDUNDANCY - Each section adds NEW detail**
 
 **EXECUTIVE SUMMARY** is the ONLY place for multi-domain summary:
