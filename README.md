@@ -36,7 +36,7 @@ Working prototype on synthetic sample data. No client data is present. There are
 
 The cyber scenario's sample files use different column names from the ones its code was written against. `src/cyber_schema.py` maps one onto the other and derives SLA breaches, control gaps, and overdue tasks from what the files state; values the files do not carry (CVE IDs, control maturity scores, task priority) are reported as not available, and the three charts noted above stay skipped. Overdue counts are measured to the `as_of_date` set for the scenario in `config.yaml`, not to the day the report is generated. The scenario's data has two scopes: the weekly metrics file describes the bank's whole control estate (its compliance and control-effectiveness percentages), while the controls and requirements files are a watch list of 12 key controls and 10 requirements under review. The report keeps the two apart and does not present watch-list counts as estate-wide percentages. A stakeholder map in the CX scenario is wired in but never renders because its sample file lacks the columns it reads.
 
-There is no test suite. `dev-requirements.txt` lists pytest, ruff, and black, but no tests ship in the repository.
+A test suite and a lint check run on every push and pull request; see [Tests](#tests).
 
 ## Install
 
@@ -93,14 +93,17 @@ How strict the checks are differs by kind of figure. IDs and dollar amounts are 
 
 ```bash
 pip install -r dev-requirements.txt
+ruff check src tests
 python -m pytest
 ```
 
-The suite makes no model calls and needs no API key; it runs in a few seconds and on every push and pull request. It covers four things:
+The suite makes no model calls and needs no API key; it runs in a few seconds and on every push and pull request. `ruff.toml` limits the lint check to syntax errors, undefined names, and unused code. The suite covers six things:
 
 - **The model call.** A reply cut off at the token cap raises an error and is not written out as a report; the request carries no `temperature`.
 - **The computed inputs.** Counts the cyber and CX scenarios compute (SLA breaches, control gaps, overdue tasks, exposure totals, each risk's impact level) are compared with counts taken directly from the sample files.
 - **The HTML pages.** Section titles survive whichever heading level the model uses, inline formatting is converted, and tags balance.
+- **The charts.** Each chart is drawn and read back before it is saved: bar heights, line points, labels, and reference lines are compared with the sample files, and the waterfall totals with the figures on the page.
+- **The sample data.** Every incident another file cites is in the incident log, every task's linked risk is on the register, and weekday names match their dates.
 - **The committed sample report and the gate.** `src/faithfulness.py` checks that every dollar amount, percentage, and record ID in the model-written CX report traces to the inputs the model was given, and that its heat map places each risk where the register does. Further tests cover the weekly check and the gate that applies both checks to every new report.
 
 The faithfulness check compares figures at the precision the report shows. It is tight for dollar amounts and for percentages given to a decimal place, and loose for whole-number percentages. It checks that figures are real, not that the conclusions drawn from them are sound. Building the cyber inputs also renders that scenario's charts into `output/charts/`.

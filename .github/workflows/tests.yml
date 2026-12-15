@@ -25,6 +25,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r dev-requirements.txt
 
+      - name: Lint (syntax errors, undefined names, unused code)
+        run: ruff check src tests
+
       # The suite makes no model calls and needs no API key.
       - name: Run tests
         run: python -m pytest

@@ -15,7 +15,7 @@ GOOD = """# Sentient Cyber PMO (2026-12-14)
 
 # Executive Summary
 
-- Modeled EBITDA impact: **$26.3M** on a $100.0M baseline; raw exposure across 8 risks is $23.6M.
+- Modeled EBITDA impact: **$26.6M** on a $100.0M baseline; raw exposure across 8 risks is $23.6M.
 - SR-003 (Cloud Misconfigurations) carries $5.2M; SR-001 carries $4.5M.
 - SLA breach rate: 66.7% (8 of 12 findings). VULN-1001 on db-core-payments-01 is 83 days open.
 - Failing key controls: CTRL-001, CTRL-007 and CTRL-012. Overdue tasks include TASK-005.

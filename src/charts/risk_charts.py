@@ -10,7 +10,6 @@ This module creates professional, print-ready visualizations for:
 """
 
 import os
-from pathlib import Path
 from typing import Dict, Any, List
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
@@ -206,8 +205,8 @@ def _generate_complaints_escalations_chart(sentiment_data: List[Dict[str, Any]],
     width = 0.35
 
     # Plot grouped bars
-    bars1 = ax.bar(x - width/2, complaints, width, label='Complaints', color='#f59e0b', alpha=0.8)
-    bars2 = ax.bar(x + width/2, escalations, width, label='Escalations', color='#ef4444', alpha=0.8)
+    ax.bar(x - width/2, complaints, width, label='Complaints', color='#f59e0b', alpha=0.8)
+    ax.bar(x + width/2, escalations, width, label='Escalations', color='#ef4444', alpha=0.8)
 
     ax.set_xlabel('Week', fontweight='bold')
     ax.set_ylabel('Count', fontweight='bold')
@@ -350,7 +349,7 @@ def _generate_risk_heatmap(risks: List[Dict[str, Any]], charts_dir: str) -> str:
     grid_counts_display = grid_counts[::-1]
     grid_exposure_display = grid_exposure[::-1]
 
-    im = ax.imshow(risk_scores_display, cmap='YlOrRd', aspect='auto', alpha=0.8)
+    ax.imshow(risk_scores_display, cmap='YlOrRd', aspect='auto', alpha=0.8)
 
     # Set ticks and labels
     ax.set_xticks([0, 1, 2])
@@ -367,7 +366,8 @@ def _generate_risk_heatmap(risks: List[Dict[str, Any]], charts_dir: str) -> str:
         for j in range(3):
             count = grid_counts_display[i][j]
             exposure = grid_exposure_display[i][j]
-            text = f"{count} risks\n${exposure / 1_000_000:.1f}M" if exposure > 0 else f"{count} risks"
+            noun = "risk" if count == 1 else "risks"
+            text = f"{count} {noun}\n${exposure / 1_000_000:.1f}M" if exposure > 0 else f"{count} {noun}"
             max_score = max(max(row) for row in risk_scores_display) if any(any(row) for row in risk_scores_display) else 1
             color = 'white' if risk_scores_display[i][j] > max_score * 0.5 else 'black'
             ax.text(j, i, text, ha='center', va='center', fontsize=10, fontweight='bold', color=color)

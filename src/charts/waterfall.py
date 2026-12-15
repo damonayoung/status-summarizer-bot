@@ -6,7 +6,6 @@ Standalone module for creating professional waterfall charts suitable for execut
 
 from typing import Dict, Any
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 
 
 def generate_ebitda_waterfall_chart(ebitda_context: Dict[str, Any], output_path: str) -> None:

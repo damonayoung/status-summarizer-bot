@@ -5,7 +5,6 @@ AI-powered TPM status report generator that ingests from multiple sources.
 
 import os
 import sys
-import csv
 import datetime
 import yaml
 import pandas as pd
@@ -1029,7 +1028,7 @@ def calculate_cyber_ebitda_impact(context: Dict[str, Any], sla_breaches: List,
         "operational_drag": [
             f"Emergency patching + forensics: ${total_operational_cost:.1f}M",
             f"Incident response for {len([i for i in context['incidents'] if i['severity'] in ['Critical', 'High']])} high-severity incidents",
-            f"Extended MTTR due to SOC staffing gaps"
+            "Extended MTTR due to SOC staffing gaps"
         ],
         "remediation_investment": [
             f"Close {len(control_gaps)} control gaps: ${remediation_control_gaps:.1f}M",
@@ -1048,7 +1047,7 @@ def calculate_cyber_ebitda_impact(context: Dict[str, Any], sla_breaches: List,
         "gross_exposure_millions": round(gross_exposure, 1),
         "residual_risk_millions": round(residual_risk, 1),
         "total_impact_millions": round(total_ebitda_impact, 1),
-        "risk_adjusted_ebitda_millions": round(baseline_ebitda - total_ebitda_impact, 1),
+        "risk_adjusted_ebitda_millions": round(baseline_ebitda - round(total_ebitda_impact, 1), 1),
         "risk_attribution": risk_attribution,
         "waterfall_components": waterfall_components,
         "attribution_bullets": attribution_bullets
@@ -1077,8 +1076,7 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
         Dictionary with EBITDA impact breakdown, waterfall data, top risk drivers,
         and 7-day investment recommendations
     """
-    import numpy as np
-    from datetime import datetime, timedelta
+    from datetime import datetime
 
     # Baseline EBITDA (fictional company baseline before cyber risk)
     # For demo purposes, use $100M baseline
@@ -1264,7 +1262,8 @@ def compute_cyber_ebitda(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     # ========================================================================
     total_impact = (regulatory_penalties + downtime_cost + reputational_impact +
                     opex_drag + remediation_investment)
-    risk_adjusted_ebitda = baseline_ebitda - total_impact
+    # Taken from the rounded total so the two figures shown always add up to the baseline.
+    risk_adjusted_ebitda = round(baseline_ebitda - round(total_impact, 1), 1)
 
     # ========================================================================
     # 8. BUILD WATERFALL COMPONENTS
@@ -1387,8 +1386,7 @@ def compute_cyber_kpis(cyber_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
     Returns:
         Dictionary of KPI categories with computed metrics
     """
-    import numpy as np
-    from datetime import datetime, timedelta
+    from datetime import datetime
 
     kpis = {
         "risk_kpis": {},
@@ -2274,7 +2272,9 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
             "due_date": task_row.get("DueDate", ""),
             "days_overdue": days_overdue,
             "blocked_by": blocked_by,
-            "completion_pct": safe_int(task_row.get("CompletionPct"))
+            "completion_pct": safe_int(task_row.get("CompletionPct")),
+            # The risk this task is recorded against; empty when the file names none.
+            "related_risk_id": "" if pd.isna(task_row.get("RelatedRiskID")) else str(task_row.get("RelatedRiskID") or "").strip(),
         }
 
         context["program_tasks"].append(task_dict)
@@ -2709,7 +2709,7 @@ def build_cyber_risk_program_context(config: Dict[str, Any], scenario: str) -> D
     context["chart_paths"] = chart_paths
     print(f"    ✓ Generated {len(chart_paths)} visualization charts")
 
-    print(f"\n✅ Cybersecurity context built successfully:")
+    print("\n✅ Cybersecurity context built successfully:")
     print(f"   • {len(context['risks'])} security risks")
     print(f"   • {len(context['vulnerabilities'])} vulnerabilities ({len(sla_breaches)} SLA breaches)")
     print(f"   • {len(context['incidents'])} incidents")
@@ -2769,7 +2769,6 @@ def build_prompt(combined_data: str, config: Dict[str, Any], scenario: str = Non
 
     # Default behavior: use standard report configuration
     report_config = config.get("report", {})
-    sections = report_config.get("sections", [])
     stakeholders = report_config.get("stakeholders", [])
 
     prompt = f"""You are an elite Technical Program Manager AI assistant creating an EXECUTIVE-READY status report.
@@ -2880,7 +2879,6 @@ def _build_cx_risk_radar_prompt(combined_data: str, scenario_config: Dict[str, A
         Formatted prompt for CX Risk Radar
     """
     title = scenario_config.get("title", "CX Risk Radar")
-    sections = scenario_config.get("sections", [])
     prompt_focus = scenario_config.get("prompt_focus", [])
 
     prompt = f"""You are an elite Customer Experience Risk Analyst creating a concise executive narrative for {title}.
@@ -2983,7 +2981,6 @@ def _build_platinum_risk_prompt(risk_context: Dict[str, Any], config: Dict[str, 
     analytics = scenario_config.get("analytics", {})
     cx_analytics = analytics.get("cx_sentiment", {})
     financial_analytics = analytics.get("financial", {})
-    heatmap_config = analytics.get("heatmap", {})
 
     # Build context preview for the end of the prompt
     context_preview = {
@@ -3372,75 +3369,6 @@ def summarize_cyber_program_with_ai(context: Dict[str, Any], config: Dict[str, A
     """
     print(f"\n🤖 Generating cybersecurity program analysis for {scenario}...")
 
-    # Get scenario configuration
-    scenario_config = config.get("scenarios", {}).get(scenario, {})
-    scenario_title = scenario_config.get("title", "Cyber PMO Intelligence")
-    prompt_focus = scenario_config.get("prompt_focus", [])
-    analytics = scenario_config.get("analytics", {})
-
-    # Extract key metrics from context for prompt
-    security_debt = context.get("security_debt", {})
-    program_backlog = context.get("program_backlog", {})
-    ebitda_impact = context.get("ebitda_impact_components", {})
-    stakeholder_map = context.get("stakeholder_map", {})
-
-    # Serialize context to JSON for structured prompt
-    import json
-
-    # Create a condensed context summary for the prompt (avoid overwhelming the LLM)
-    condensed_context = {
-        "scenario_title": context.get("scenario_title"),
-        "top_risks": context.get("top_risks", [])[:5],  # Top 5 risks
-        "vulnerabilities_summary": {
-            "total": len(context.get("vulnerabilities", [])),
-            "critical_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "Critical" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]),
-            "high_open": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "High" and str(v["status"]).strip().lower() not in CLOSED_VULN_STATUSES]),
-            "sla_breaches": security_debt.get("sla_breaches", 0),
-            "critical_with_exploits": len([v for v in context.get("vulnerabilities", []) if v["severity"] == "Critical" and v["exploit_in_wild"] == "Yes"]),
-            "sample_breaches": [v for v in context.get("vulnerabilities", []) if v.get("is_sla_breach")][:3]
-        },
-        "incidents_summary": {
-            "total": len(context.get("incidents", [])),
-            "critical": len([i for i in context.get("incidents", []) if i["severity"] == "Critical"]),
-            "data_exfiltration": len([i for i in context.get("incidents", []) if i["data_exfiltrated"] not in ["No", ""]]),
-            "mttr_exceeded": len([i for i in context.get("incidents", []) if i.get("mttr_exceeded")]),
-            "recent_incidents": context.get("incidents", [])[-5:]  # Last 5 incidents
-        },
-        "control_gaps": context.get("control_gaps", []),
-        "control_maturity_distribution": {
-            "mature": len([c for c in context.get("controls", []) if c["maturity_label"] == "Mature"]),
-            "developing": len([c for c in context.get("controls", []) if c["maturity_label"] == "Developing"]),
-            "baseline": len([c for c in context.get("controls", []) if c["maturity_label"] == "Baseline"]),
-            "immature": len([c for c in context.get("controls", []) if c["maturity_label"] == "Immature"])
-        },
-        "security_debt": security_debt,
-        "program_backlog": {
-            "total_tasks": program_backlog.get("total_tasks", 0),
-            "overdue_count": program_backlog.get("overdue_count", 0),
-            "at_risk_count": program_backlog.get("at_risk_count", 0),
-            "blocked_count": program_backlog.get("blocked_count", 0),
-            "overdue_tasks": program_backlog.get("overdue_tasks", []),
-            "blocked_tasks": program_backlog.get("blocked_tasks", [])
-        },
-        "incident_patterns": context.get("incident_patterns", []),
-        "vuln_hotspots": context.get("vuln_hotspots", [])[:5],
-        "stakeholder_map": {
-            "champions": stakeholder_map.get("champions", []),
-            "blockers": stakeholder_map.get("blockers", []),
-            "advocates": stakeholder_map.get("advocates", [])
-        },
-        "threat_intel": context.get("threat_intel", [])[:5],  # Top 5 threats
-        "compliance_summary": {
-            "total_frameworks": len(set([c.get("Framework", "Unknown") for c in context.get("compliance_status", []) if c.get("Framework")])),
-            "critical_gaps": [c for c in context.get("compliance_status", []) if int(c.get("NonCompliant", 0)) > 2][:3]
-        },
-        "ebitda_impact": ebitda_impact,
-        "security_metrics_trend": context.get("security_metrics", [])[-4:],  # Last 4 weeks
-        "exec_updates": context.get("exec_updates", [])[-5:]  # Last 5 updates
-    }
-
-    context_json = json.dumps(condensed_context, indent=2, default=str)
-
     # Build the cybersecurity-specific prompt using data-driven prompt builder
     from cyber_prompt_builder import build_data_driven_cyber_prompt  # not in repo; see module header
     prompt = build_data_driven_cyber_prompt(context, config, scenario)
@@ -3631,7 +3559,7 @@ def write_markdown_output(summary: str, config: Dict[str, Any], scenario: str = 
     with open(filepath, "w", encoding="utf-8") as f:
         f.write(f"# {report_title} ({today})\n\n")
         f.write(summary)
-        f.write(f"\n\n---\n")
+        f.write("\n\n---\n")
         f.write(f"*Generated automatically by Status Summarizer Bot | {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*\n")
         f.write(f"*Sources: {sources}*\n")
 
@@ -3653,7 +3581,6 @@ def markdown_to_html_sections(markdown_text: str) -> str:
     list_tag = 'ul'
     in_card = False
     current_card_content = []
-    current_section = None
     i = 0
 
     def inline(text):
@@ -3732,14 +3659,12 @@ def markdown_to_html_sections(markdown_text: str) -> str:
                 html_parts.append('<div class="card">')
                 html_parts.append(f'<h3>{title}</h3>')
                 in_card = True
-                current_section = 'highlights'
 
             elif 'key win' in section_lower:
                 # Second column of grid
                 html_parts.append('<div class="card">')
                 html_parts.append(f'<h3>{title}</h3>')
                 in_card = True
-                current_section = 'wins'
 
             elif 'risk' in section_lower:
                 html_parts.append('</div>')  # Close previous grid if any
@@ -4054,8 +3979,6 @@ def _cyber_computed_vars(ctx: Dict[str, Any], output_dir: str) -> Dict[str, Any]
     sd = ctx.get("security_debt", {}) or {}
     ik = (ctx.get("computed_kpis", {}) or {}).get("incident_kpis", {}) or {}
     pg = (ctx.get("computed_kpis", {}) or {}).get("program_governance_kpis", {}) or {}
-    vc = ctx.get("vuln_chips", {}) or {}
-    pb = ctx.get("program_backlog", {}) or {}
     risks = ctx.get("risks", []) or []
     top = ctx.get("top_risks", []) or []
     quads = ctx.get("stakeholder_quadrants", {}) or {}
@@ -4366,7 +4289,7 @@ def main(scenario: str = None):
         # Build EBITDA waterfall context
         ebitda_context = build_ebitda_context(risk_context, config)
         risk_context["ebitda"] = ebitda_context
-        print(f"\n💰 EBITDA Context:")
+        print("\n💰 EBITDA Context:")
         print(f"   Baseline: ${ebitda_context['baseline_ebitda']}M")
         print(f"   Final: ${ebitda_context['final_ebitda']}M")
         print(f"   Impact: ${ebitda_context['total_impact']}M ({ebitda_context['impact_pct']}%)")

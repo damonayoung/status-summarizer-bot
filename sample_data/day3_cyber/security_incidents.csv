@@ -11,3 +11,4 @@ INC-2025-009,2025-10-26,Regional Branch Network,Medium,Ransomware Attempt,Unpatc
 INC-2025-010,2025-10-28,Digital Banking,High,Fraud Campaign,SMS OTP interception in specific geo,In Progress,1.8,0.0,Consumer Banking,Production
 INC-2025-011,2025-11-01,Card Processing,Critical,Service Outage,Third-party payment gateway failure,Resolved,0.7,6.5,Payments,Production
 INC-2025-012,2025-11-04,HR & Payroll,Medium,Unauthorized Access,Former employee account not deprovisioned,Resolved,9.2,21.3,Corporate HR,Corporate
+INC-2025-013,2025-11-25,Core Payments,Critical,Privilege Escalation,Compromised database admin account,In Progress,4.5,0.0,Payments,Production

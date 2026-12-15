@@ -14,13 +14,10 @@ Generates data-driven visualizations for cybersecurity program intelligence:
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend for server environments
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-from matplotlib.patches import Rectangle
 import pandas as pd
 import numpy as np
 from pathlib import Path
 from typing import Dict, Any
-from datetime import datetime
 
 
 # Chart styling configuration
@@ -286,7 +283,6 @@ def generate_patch_aging_histogram(cyber_data: Dict[str, pd.DataFrame]) -> str:
     # Create histogram for each severity level
     severity_order = ["Critical", "High", "Medium", "Low"]
     bins = [0, 7, 30, 60, 90, 180, 365]
-    bin_labels = ['0-7d', '8-30d', '31-60d', '61-90d', '91-180d', '180+d']
 
     # Group by severity and age buckets
     for severity in severity_order:
@@ -541,7 +537,7 @@ def generate_mttr_by_severity_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
     fig, ax = plt.subplots(figsize=(10, 6))
 
     # Create horizontal bar chart
-    bars = ax.barh(mttr_by_severity.index, mttr_by_severity.values,
+    ax.barh(mttr_by_severity.index, mttr_by_severity.values,
                     color=[SEVERITY_COLORS.get(s, '#6c757d') for s in mttr_by_severity.index],
                     edgecolor='white', linewidth=1.5)
 
@@ -692,14 +688,13 @@ def generate_incident_funnel_chart(cyber_data: Dict[str, pd.DataFrame]) -> str:
 
         # Center the bar
         left = (1 - bar_width) / 2
-        right = left + bar_width
 
         # Draw trapezoid shape (approximate funnel segment)
         ax.barh(y_positions[i], bar_width, left=left, height=0.6,
                 color=colors[i], edgecolor='white', linewidth=2, alpha=0.9)
 
         # Add value labels
-        ax.text(0.5, y_positions[i], f'{stage}\n{value} incidents',
+        ax.text(0.5, y_positions[i], f'{stage}\n{value} incident{"" if value == 1 else "s"}',
                 ha='center', va='center', fontweight='bold', fontsize=12, color='white',
                 bbox=dict(boxstyle='round,pad=0.3', facecolor='black', alpha=0.3))
 

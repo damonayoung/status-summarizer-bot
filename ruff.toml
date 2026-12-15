@@ -1,0 +1,4 @@
+# Lint rules checked on every push: syntax errors and Pyflakes
+# (undefined names, unused imports and variables).
+[lint]
+select = ["E9", "F"]

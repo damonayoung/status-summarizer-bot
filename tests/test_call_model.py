@@ -21,7 +21,6 @@ class FakeClient:
             stop_reason=self._stop_reason,
             usage=SimpleNamespace(input_tokens=10, output_tokens=20),
         )
-        client = self
 
         class _Stream:
             def __enter__(self):

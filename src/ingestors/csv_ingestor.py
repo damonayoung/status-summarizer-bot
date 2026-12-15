@@ -1,6 +1,6 @@
 """Generic CSV ingestor for tabular data sources."""
 import csv
-from typing import Dict, Any, List
+from typing import Dict, Any
 from .base import BaseIngestor
 
 
@@ -53,7 +53,6 @@ class CSVIngestor(BaseIngestor):
         Returns:
             Formatted text representation
         """
-        headers = data.get("headers", [])
         rows = data.get("rows", [])
 
         if not rows:
